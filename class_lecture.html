@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDO with MySQL — Workshop Handout</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+:root {
+    --bg:        #f6f5fb;
+    --surface:   #ffffff;
+    --ink:       #17162b;
+    --body:      #3c3a54;
+    --muted:     #8b88a3;
+    --php:       #777bb4;
+    --indigo:    #5b4bd6;
+    --indigo-2:  #7a68f5;
+    --soft:      #efecfd;
+    --teal:      #0ea98a;
+    --rose:      #e5484d;
+    --amber:     #d9822b;
+    --border:    #e6e3f2;
+    --code-bg:   #fbfaff;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--body);
+    font-family: 'Inter', sans-serif;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+h1, h2, h3, h4 {
+    font-family: 'Space Grotesk', sans-serif;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+    line-height: 1.12;
+}
+a { color: var(--indigo); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code { font-family: 'JetBrains Mono', monospace; font-variant-ligatures: none; }
+:not(pre) > code {
+    color: var(--indigo);
+    background: var(--soft);
+    padding: 0.08em 0.36em;
+    border-radius: 5px;
+    font-size: 0.88em;
+}
+
+/* ---------- Top bar ---------- */
+.topbar {
+    position: sticky; top: 0; z-index: 60;
+    height: 62px;
+    background: rgba(246,245,251,0.82);
+    backdrop-filter: saturate(180%) blur(12px);
+    border-bottom: 1px solid var(--border);
+}
+.topbar .inner {
+    max-width: 1180px; margin: 0 auto; padding: 0 32px; height: 100%;
+    display: flex; align-items: center; justify-content: space-between; gap: 24px;
+}
+.wordmark { font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: var(--ink); font-size: 1.05rem; }
+.wordmark .arrow { color: var(--indigo); }
+.topnav { display: flex; gap: 22px; font-size: 0.82rem; }
+.topnav a { color: var(--muted); font-weight: 500; }
+.topnav a:hover { color: var(--indigo); text-decoration: none; }
+.topnav .lab { color: var(--indigo); font-weight: 600; }
+@media (max-width: 720px){ .topnav { display: none; } }
+
+/* ---------- Hero ---------- */
+.hero { max-width: 1180px; margin: 0 auto; padding: 72px 32px 40px; }
+.eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.2em;
+    text-transform: uppercase; color: var(--php);
+    display: flex; align-items: center; gap: 0.7em; margin-bottom: 1.1em;
+}
+.eyebrow::before { content: ""; width: 28px; height: 3px; background: var(--indigo); border-radius: 2px; }
+.hero h1 { font-size: clamp(2.6rem, 6vw, 4.2rem); margin: 0 0 0.2em; font-weight: 700; }
+.hero h1 .g {
+    background: linear-gradient(100deg, var(--indigo), var(--indigo-2));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.hero .lede { font-size: 1.3rem; color: var(--body); max-width: 34ch; margin: 0 0 1.4em; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; font-weight: 600;
+    color: var(--php); background: var(--surface);
+    border: 1px solid var(--border); border-radius: 999px; padding: 0.35em 0.9em;
+}
+
+/* ---------- Roadmap ---------- */
+.roadmap {
+    max-width: 1180px; margin: 0 auto 8px; padding: 0 32px;
+}
+.roadmap-inner {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+    padding: 28px 30px; box-shadow: 0 20px 40px -30px rgba(91,75,214,0.5);
+}
+.roadmap h4 { margin: 0 0 16px; font-size: 0.78rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+.road-row { display: flex; align-items: baseline; gap: 14px; padding: 7px 0; }
+.road-row .n { font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--indigo); font-size: 0.82rem; width: 2.2em; flex: none; }
+.road-row.dest .n { color: var(--teal); }
+.road-row strong { color: var(--ink); }
+.road-row span { color: var(--muted); }
+
+/* ---------- Layout shell ---------- */
+.shell {
+    max-width: 1180px; margin: 40px auto 0; padding: 0 32px 40px;
+    display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 60px; align-items: start;
+}
+.toc { position: sticky; top: 92px; }
+.toc h4 { font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin: 0 0 12px; }
+.toc ul { list-style: none; margin: 0; padding: 0; }
+.toc li a {
+    display: flex; gap: 0.7em; align-items: baseline;
+    padding: 7px 0 7px 14px; color: var(--muted); font-size: 0.9rem; font-weight: 500;
+    border-left: 2px solid var(--border);
+}
+.toc li a .tn { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--php); }
+.toc li a:hover { color: var(--ink); text-decoration: none; }
+.toc li a.active { color: var(--indigo); border-left-color: var(--indigo); font-weight: 600; }
+.toc li a.active .tn { color: var(--indigo); }
+@media (max-width: 900px){ .shell { grid-template-columns: 1fr; gap: 0; } .toc { display: none; } }
+
+/* ---------- Content ---------- */
+.content { min-width: 0; }
+.content > .part:first-child { margin-top: 0; }
+.part { margin-top: 80px; scroll-margin-top: 84px; }
+.part-head { display: flex; align-items: center; gap: 20px; padding-bottom: 18px; border-bottom: 2px solid var(--border); }
+.part-head .num {
+    font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 3.2rem; line-height: 0.9;
+    color: transparent; -webkit-text-stroke: 2px var(--indigo); letter-spacing: -0.04em;
+}
+.part-head .pt h2 { margin: 0; font-size: 1.9rem; }
+.part-head .pt p { margin: 2px 0 0; color: var(--muted); font-size: 0.95rem; }
+
+.sub { margin-top: 42px; scroll-margin-top: 84px; }
+.sub h3 { font-size: 1.35rem; margin: 0 0 0.5em; }
+.sub h3 .star { color: var(--amber); font-size: 0.8em; margin-left: 0.3em; }
+.sub p { margin: 0.5em 0; max-width: 68ch; }
+.sub p.note { color: var(--body); }
+
+/* ---------- Code cards ---------- */
+.code-card { margin: 16px 0; }
+.code-card .tab {
+    display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; font-weight: 600;
+    color: var(--muted); background: var(--soft);
+    padding: 0.4em 0.95em; border: 1px solid var(--border); border-bottom: none;
+    border-radius: 9px 9px 0 0; position: relative; top: 1px;
+}
+pre {
+    margin: 0; overflow-x: auto;
+    background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: 0 11px 11px 11px;
+    box-shadow: 0 14px 34px -22px rgba(91,75,214,0.5);
+}
+pre code {
+    display: block; font-family: 'JetBrains Mono', monospace; font-variant-ligatures: none;
+    font-feature-settings: "calt" 0, "liga" 0;
+    padding: 1.05em 1.25em; font-size: 0.9rem; line-height: 1.6;
+}
+.hljs { background: transparent; }
+
+/* before / after pair */
+.ba { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 16px 0; }
+.ba > div { min-width: 0; }
+.ba .code-card { margin: 6px 0 0; }
+.ba pre code { font-size: 0.82rem; }
+@media (max-width: 620px){ .ba { grid-template-columns: 1fr; } }
+.tag { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; font-weight: 600; padding: 0.22em 0.65em; border-radius: 6px; letter-spacing: 0.04em; }
+.tag.before { background: #fdecec; color: var(--rose); }
+.tag.after  { background: #e6f7f2; color: var(--teal); }
+.tag.mid    { background: #fdf1e3; color: var(--amber); }
+
+
+/* callout */
+.callout {
+    background: var(--soft); border-left: 4px solid var(--indigo);
+    border-radius: 0 11px 11px 0; padding: 0.85em 1.15em; margin: 18px 0; color: var(--ink);
+}
+.callout strong { color: var(--ink); }
+
+/* PSR table */
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 0.95rem; }
+th { text-align: left; color: var(--php); font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.6em 0.9em; border-bottom: 2px solid var(--border); }
+td { padding: 0.6em 0.9em; border-bottom: 1px solid var(--border); }
+td code { font-size: 0.85em; }
+
+/* MVC diagram */
+.mvc { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 20px 0; }
+.mvc .node { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; padding: 0.7em 1em; text-align: center; min-width: 104px; box-shadow: 0 8px 20px -14px rgba(91,75,214,0.5); }
+.mvc .node .role { font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.mvc .node .name { font-family: 'Space Grotesk', sans-serif; font-weight: 600; color: var(--ink); margin-top: 2px; }
+.mvc .node.c { border-color: var(--indigo); }
+.mvc .node.m { border-color: var(--teal); }
+.mvc .node.v { border-color: var(--amber); }
+.mvc .arrow { color: var(--indigo); font-weight: 700; }
+.roles { list-style: none; padding: 0; margin: 14px 0 0; }
+.roles li { padding: 5px 0 5px 18px; position: relative; max-width: 68ch; }
+.roles li::before { content: ""; position: absolute; left: 0; top: 0.75em; width: 8px; height: 8px; border-radius: 2px; transform: rotate(45deg); }
+.roles li.c::before { background: var(--indigo); }
+.roles li.m::before { background: var(--teal); }
+.roles li.v::before { background: var(--amber); }
+
+/* embedded diagram */
+.figure { margin: 22px 0; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); padding: 18px 18px 6px; box-shadow: 0 14px 34px -24px rgba(91,75,214,0.5); }
+.figure svg { width: 100%; height: auto; display: block; }
+.figure figcaption { margin-top: 10px; color: var(--muted); font-size: 0.85rem; line-height: 1.55; }
+.figure figcaption .req { color: var(--indigo); font-weight: 600; }
+.figure figcaption .res { color: var(--muted); font-weight: 600; }
+
+/* project structure — annotated file tree */
+.filetree {
+    display: grid; grid-template-columns: max-content max-content;
+    column-gap: 1.8em; row-gap: 3px; align-items: baseline;
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: 0 14px 34px -24px rgba(91,75,214,0.5);
+    padding: 1.15em 1.35em; overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.85rem;
+}
+.filetree .ft { white-space: pre; }
+.filetree .tw  { color: #c9c4e8; }
+.filetree .dir { color: var(--indigo); font-weight: 700; }
+.filetree .php { color: var(--ink); }
+.filetree .sql { color: var(--teal); font-weight: 600; }
+.filetree .doc { color: var(--body); }
+.filetree .note { color: var(--muted); font-size: 0.82em; white-space: nowrap; }
+
+/* framework cards */
+.fw { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+.fw .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.1em 1.2em; }
+.fw .card .h { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.15rem; margin-bottom: 4px; }
+.fw .card.laravel .h { color: var(--indigo); }
+.fw .card.symfony .h { color: var(--teal); }
+.fw .card p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+@media (max-width: 620px){ .fw { grid-template-columns: 1fr; } }
+
+/* recap list */
+.recap { list-style: none; padding: 0; margin: 16px 0; }
+.recap li { padding: 8px 0 8px 20px; position: relative; max-width: 70ch; }
+.recap li::before { content: ""; position: absolute; left: 0; top: 0.8em; width: 8px; height: 8px; background: var(--indigo); border-radius: 2px; transform: rotate(45deg); }
+
+/* ---------- Hands-on footer ---------- */
+.handoff {
+    margin-top: 90px; scroll-margin-top: 84px;
+    background: linear-gradient(120deg, #ffffff, var(--soft));
+    border: 1px solid var(--border); border-radius: 20px; padding: 40px 36px;
+}
+.handoff h2 { margin: 0 0 0.3em; font-size: 2rem; }
+.handoff h2 .g { background: linear-gradient(100deg, var(--indigo), var(--teal)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.handoff p { max-width: 64ch; margin: 0.4em 0; }
+.pill { font-family: 'JetBrains Mono', monospace; font-weight: 600; background: var(--ink); color: #fff; padding: 0.28em 0.65em; border-radius: 8px; font-size: 0.86em; }
+.pill.soft { background: var(--soft); color: var(--indigo); }
+
+.pagefoot { max-width: 1180px; margin: 0 auto; padding: 40px 32px 70px; color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--border); }
+.pagefoot a { color: var(--indigo); }
+
+:focus-visible { outline: 3px solid var(--indigo-2); outline-offset: 2px; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+    <div class="inner">
+        <span class="wordmark">PDO <span class="arrow">&rarr;</span> MySQL</span>
+        <nav class="topnav">
+            <a href="#why"><span>01</span> Why PDO</a>
+            <a href="#connect"><span>02</span> Connecting</a>
+            <a href="#crud"><span>03</span> CRUD</a>
+            <a href="#transactions"><span>04</span> Transactions</a>
+            <a href="#handoff" class="lab">Start the lab &rarr;</a>
+        </nav>
+    </div>
+</header>
+
+<section class="hero">
+    <div class="eyebrow">Modern PHP, session two</div>
+    <h1>PDO <span class="g">with MySQL</span></h1>
+    <p class="lede">The previous session generated User objects in memory. This session persists them to a MySQL database.</p>
+    <div class="chips">
+        <span class="chip">PHP 8.1+</span>
+        <span class="chip">PDO</span>
+        <span class="chip">MySQL 8</span>
+        <span class="chip">Prepared Statements</span>
+    </div>
+</section>
+
+<section class="roadmap">
+    <div class="roadmap-inner">
+        <h4>Where we are headed</h4>
+        <div class="road-row"><span class="n">01</span><span><strong>Why PDO?</strong> — the injection vulnerability it closes, and the single API it provides</span></div>
+        <div class="road-row"><span class="n">02</span><span><strong>Connecting</strong> — the DSN, the credentials in <code>config.php</code>, and the two options that matter</span></div>
+        <div class="road-row"><span class="n">03</span><span><strong>Prepared statements &amp; CRUD</strong> — a repository for read, create, update, delete</span></div>
+        <div class="road-row"><span class="n">04</span><span><strong>Transactions &amp; errors</strong> — all-or-nothing writes and caught failures</span></div>
+        <div class="road-row dest"><span class="n">&#9733;</span><span><strong>Next session</strong> — the ORM: query builders, relationships, JOINs</span></div>
+    </div>
+</section>
+
+<div class="shell">
+
+    <aside class="toc">
+        <h4>Contents</h4>
+        <ul>
+            <li><a href="#why"><span class="tn">01</span> Why PDO?</a></li>
+            <li><a href="#connect"><span class="tn">02</span> Connecting</a></li>
+            <li><a href="#crud"><span class="tn">03</span> Prepared Statements &amp; CRUD</a></li>
+            <li><a href="#transactions"><span class="tn">04</span> Transactions &amp; Errors</a></li>
+            <li><a href="#handoff"><span class="tn">&#9733;</span> Hands-on</a></li>
+        </ul>
+    </aside>
+
+    <main class="content">
+
+        <!-- ===================== PART 1 — WHY PDO? ===================== -->
+        <section class="part" id="why">
+            <div class="part-head">
+                <div class="num">01</div>
+                <div class="pt"><h2>Why PDO?</h2><p>The extension that replaced a security hole</p></div>
+            </div>
+
+            <div class="sub">
+                <h3>What is PDO?</h3>
+                <p><strong>PDO</strong> — <strong>PHP Data Objects</strong> — is the database layer built into PHP itself (since version 5.1, enabled by default). It provides one small, object-oriented API for interacting with a relational database: ordinary SQL is written directly, and PDO standardises how a program <em>connects</em>, sends <em>parameters</em> safely, reads <em>results</em>, and wraps writes in <em>transactions</em>.</p>
+                <p>The API consists of just two objects:</p>
+                <table>
+                    <thead><tr><th>Object</th><th>What it is</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>PDO</code></td><td>the connection — one per database, created once (the <code>Database::connect()</code> method in this project)</td></tr>
+                        <tr><td><code>PDOStatement</code></td><td>a single query — what <code>prepare()</code> returns and <code>execute()</code> runs</td></tr>
+                    </tbody>
+                </table>
+                <p class="note">PDO is <strong>not</strong> an ORM: it does not generate SQL or map tables to classes. It is the safe, consistent foundation on which an ORM is built — which is why this session begins here.</p>
+                <div class="callout">One connection object, one statement object, and the same methods for every database — this constitutes the entire surface area of PDO.</div>
+            </div>
+
+            <div class="sub">
+                <h3><code>mysql_*</code> has been removed</h3>
+                <p>Legacy PHP tutorials access MySQL through functions such as <code>mysql_query()</code> and <code>mysql_fetch_assoc()</code>. That extension was deprecated in PHP 5.5 and <strong>removed entirely in PHP 7</strong> — code that uses it will not run on any PHP version deployed today.</p>
+                <table>
+                    <thead><tr><th>Extension</th><th>Status</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>mysql_*</code></td><td>removed in PHP 7 — do not use</td></tr>
+                        <tr><td><code>mysqli_*</code></td><td>still maintained, but MySQL-only</td></tr>
+                        <tr><td><code>PDO</code></td><td>one API for MySQL, Postgres, SQLite, SQL Server — used in this workshop</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="sub">
+                <h3>The takeaway: use PDO</h3>
+                <p>You'll still find older tutorials using <code>mysqli</code> — it works, but it's MySQL-only and needs type codes and by-reference binds for every query. This workshop uses <strong>PDO</strong>: one modern API that works across databases and makes prepared statements the natural way to query. From here on, everything is PDO — connect, <code>prepare()</code>, <code>execute()</code>, <code>fetch()</code>.</p>
+            </div>
+
+            <div class="sub">
+                <h3>The SQL injection vulnerability</h3>
+                <p>Concatenating user input into a SQL string is not merely poor style; it allows an attacker to rewrite the query. SQL must never be built with string concatenation:</p>
+                <div class="ba">
+                    <div>
+                        <span class="tag before">NEVER</span>
+                        <div class="code-card"><span class="tab">unsafe.php</span>
+<pre><code class="language-php">// Never used in this solution — for illustration only.
+$id  = $_GET['id'];
+$sql = "SELECT * FROM users WHERE id = $id";
+$row = $conn->query($sql)->fetch();
+
+// ?id=1 OR 1=1  ->  every row comes back</code></pre></div>
+                    </div>
+                    <div>
+                        <span class="tag after">PREPARED</span>
+                        <div class="code-card"><span class="tab">safe.php</span>
+<pre><code class="language-php">$stmt = $pdo->prepare('SELECT * FROM users WHERE id = :id');
+$stmt->execute(['id' => $_GET['id']]);
+$row = $stmt->fetch();
+
+// the value is bound, never interpolated —
+// it can never change what the query means</code></pre></div>
+                    </div>
+                </div>
+                <div class="callout">A prepared statement sends the SQL <strong>and</strong> the values separately. The database compiles the query once; user input can never rewrite it.</div>
+            </div>
+
+            <div class="sub">
+                <h3>One API, many drivers</h3>
+                <p><strong>PDO</strong> (PHP Data Objects) is a single, consistent API for interacting with any relational database. Swapping the DSN prefix and driver leaves almost all application code — <code>prepare()</code>, <code>execute()</code>, <code>fetch()</code> — unchanged.</p>
+                <table>
+                    <thead><tr><th>Driver</th><th>DSN prefix</th></tr></thead>
+                    <tbody>
+                        <tr><td>MySQL</td><td><code>mysql:host=...;dbname=...</code></td></tr>
+                        <tr><td>PostgreSQL</td><td><code>pgsql:host=...;dbname=...</code></td></tr>
+                        <tr><td>SQLite</td><td><code>sqlite:/path/to/file.db</code></td></tr>
+                    </tbody>
+                </table>
+                <p class="note">This workshop uses the MySQL driver — the same PDO interface applies to every database listed above.</p>
+            </div>
+        </section>
+
+        <!-- ===================== PART 2 — CONNECTING ===================== -->
+        <section class="part" id="connect">
+            <div class="part-head">
+                <div class="num">02</div>
+                <div class="pt"><h2>Connecting</h2><p>The DSN, the credentials, and two options that matter</p></div>
+            </div>
+
+            <div class="sub">
+                <h3>DSN anatomy</h3>
+                <p>The <strong>DSN</strong> (Data Source Name) is a single string that tells PDO which driver to use and where the database resides:</p>
+                <div class="code-card"><span class="tab">dsn</span>
+<pre><code class="language-text">mysql:host=127.0.0.1;port=3306;dbname=webe_lab;charset=utf8mb4</code></pre></div>
+                <table>
+                    <thead><tr><th>Piece</th><th>Meaning</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>mysql:</code></td><td>which PDO driver to load</td></tr>
+                        <tr><td><code>host=</code></td><td>where the server is</td></tr>
+                        <tr><td><code>port=</code></td><td>which port the server is listening on</td></tr>
+                        <tr><td><code>dbname=</code></td><td>which database on that server</td></tr>
+                        <tr><td><code>charset=</code></td><td>how text is encoded on the wire — always <code>utf8mb4</code></td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="sub">
+                <h3>Where the credentials live — <code>config.php</code></h3>
+                <p>The connection details are not hard-coded into the class that opens the connection. They sit in one small file that returns a plain array, so any value can be overridden by an environment variable — handy for CI or a shared classroom server without touching code:</p>
+                <div class="code-card"><span class="tab">config.php</span>
+<pre><code class="language-php">&lt;?php
+
+declare(strict_types=1);
+
+// Each value falls back to a sensible default, but can be overridden
+// with an environment variable (DB_HOST, DB_PASS, …).
+return [
+    'host'    => getenv('DB_HOST') ?: '127.0.0.1',
+    'port'    => getenv('DB_PORT') ?: '3306',
+    'dbname'  => getenv('DB_NAME') ?: 'webe_lab',
+    'user'    => getenv('DB_USER') ?: 'root',
+    'pass'    => getenv('DB_PASS') ?: '',
+    'charset' => 'utf8mb4',
+];</code></pre></div>
+                <p class="note">Keeping credentials out of the code is the point: the same <code>Database</code> class connects to a laptop, to CI, or to production — only the environment changes.</p>
+            </div>
+
+            <div class="sub">
+                <h3>The connection &amp; its two options</h3>
+                <p><code>Database::connect()</code> does three things: it loads <code>config.php</code>, assembles those values into the DSN string, then opens the <code>PDO</code> connection. The username and password are never part of the DSN — they are separate arguments — and the fourth argument is an options array. Two options matter every time:</p>
+                <table>
+                    <thead><tr><th>Option</th><th>What it does</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>PDO::ATTR_ERRMODE</code></td><td>throw <code>PDOException</code> on any error, instead of failing silently</td></tr>
+                        <tr><td><code>PDO::ATTR_DEFAULT_FETCH_MODE</code></td><td>rows come back as associative arrays by default</td></tr>
+                    </tbody>
+                </table>
+                <p>Combined, these form the entire connection lesson in one class:</p>
+                <div class="code-card"><span class="tab">src/Database.php</span>
+<pre><code class="language-php">&lt;?php
+
+declare(strict_types=1);
+
+namespace App;
+
+use PDO;
+
+/**
+ * Builds a correctly-configured PDO connection to MySQL.
+ *
+ * The whole "connecting" lesson in one place: load the settings, build the
+ * DSN, then open one PDO connection with the two options that matter.
+ */
+final class Database
+{
+    public static function connect(): PDO
+    {
+        // 1. Load the credentials and settings from config.php (see above).
+        $config = require __DIR__ . '/../config.php';
+
+        // 2. Build the DSN — driver + where the database lives + charset.
+        $dsn = sprintf(
+            'mysql:host=%s;port=%s;dbname=%s;charset=%s',
+            $config['host'],
+            $config['port'],
+            $config['dbname'],
+            $config['charset'],
+        );
+
+        // 3. Open the connection. User and password are separate
+        //    arguments — never part of the DSN.
+        return new PDO($dsn, $config['user'], $config['pass'], [
+            // Turn silent failures into exceptions we can catch.
+            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+            // Rows come back as associative arrays by default.
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        ]);
+    }
+}</code></pre></div>
+                <div class="callout">Call it once — <code>Database::connect()</code> — and every repository in the app shares the same correctly-configured <code>PDO</code> instance.</div>
+                <p>This class is the smallest in the project, holding no state of its own — only a single static factory method:</p>
+                <figure class="figure">
+                    <svg viewBox="0 0 460 150" role="img" aria-labelledby="dbTitle dbDesc" xmlns="http://www.w3.org/2000/svg">
+                        <title id="dbTitle">UML class diagram of Database</title>
+                        <desc id="dbDesc">Database is a stateless factory with one static method, connect, returning a PDO.</desc>
+                        <rect x="110" y="14" width="240" height="124" rx="10" fill="#ffffff" stroke="#5b4bd6" stroke-width="2"/>
+                        <path d="M110,52 v-28 a10,10 0 0 1 10,-10 h220 a10,10 0 0 1 10,10 v28 z" fill="#efecfd"/>
+                        <text x="230" y="32" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" fill="#8b88a3">&#171;factory&#187;</text>
+                        <text x="230" y="48" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="16" font-weight="700" fill="#5b4bd6">Database</text>
+                        <line x1="110" y1="52" x2="350" y2="52" stroke="#5b4bd6" stroke-width="1.2"/>
+                        <text x="230" y="74" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-style="italic" fill="#8b88a3">(no instance state)</text>
+                        <line x1="110" y1="88" x2="350" y2="88" stroke="#5b4bd6" stroke-width="1.2"/>
+                        <text x="128" y="113" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600" text-decoration="underline">connect</tspan><tspan fill="#8b88a3">() : PDO</tspan></text>
+                        <text x="332" y="113" text-anchor="end" font-family="'JetBrains Mono', monospace" font-size="9.5" fill="#8b88a3">&#171;static&#187;</text>
+                    </svg>
+                    <figcaption>Underlined and marked <code>&#171;static&#187;</code>: <code>Database::connect()</code> is called on the class itself — there is no <code>new Database()</code>.</figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <!-- ===================== PART 3 — PREPARED STATEMENTS & CRUD ===================== -->
+        <section class="part" id="crud">
+            <div class="part-head">
+                <div class="num">03</div>
+                <div class="pt"><h2>Prepared Statements &amp; CRUD</h2><p>Read, create, update, delete — one pattern, every time</p></div>
+            </div>
+
+            <div class="sub">
+                <h3>The repository pattern</h3>
+                <p>Before examining the individual queries, consider the class that holds them. Rather than scattering <code>prepare()</code> calls across the application, all the SQL for one entity resides in a single class — a <strong>repository</strong>. The remainder of the code requests what it needs (<code>find($id)</code>, <code>create($user)</code>) and never handles a query string or a raw row directly.</p>
+                <figure class="figure">
+                    <svg viewBox="0 0 440 400" role="img" aria-labelledby="archTitle archDesc" xmlns="http://www.w3.org/2000/svg">
+                        <title id="archTitle">The layers from your app down to the MySQL server</title>
+                        <desc id="archDesc">Your app calls the UserRepository, which uses PDO, which talks to the MySQL server. PDO and MySQL are hidden behind the repository.</desc>
+                        <defs>
+                            <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                                <path d="M0,0 L10,5 L0,10 z" fill="#5b4bd6"/>
+                            </marker>
+                        </defs>
+
+                        <!-- App -->
+                        <rect x="70" y="18" width="300" height="54" rx="12" fill="#ffffff" stroke="#7a68f5" stroke-width="1.5"/>
+                        <text x="220" y="39" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" letter-spacing="1.5" fill="#8b88a3">YOUR APP</text>
+                        <text x="220" y="58" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="15" font-weight="600" fill="#17162b">index.php</text>
+
+                        <!-- arrow 1 -->
+                        <line x1="220" y1="72" x2="220" y2="94" stroke="#5b4bd6" stroke-width="2" marker-end="url(#ah)"/>
+                        <text x="232" y="88" font-family="'JetBrains Mono', monospace" font-size="10.5" fill="#5b4bd6">$repo-&gt;find(1)</text>
+
+                        <!-- Repository (the focus) -->
+                        <rect x="70" y="96" width="300" height="66" rx="12" fill="#efecfd" stroke="#5b4bd6" stroke-width="2"/>
+                        <text x="220" y="118" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" letter-spacing="1.5" fill="#5b4bd6">THE REPOSITORY</text>
+                        <text x="220" y="139" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="16" font-weight="700" fill="#17162b">UserRepository</text>
+                        <text x="220" y="155" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" fill="#8b88a3">owns all the SQL for users</text>
+
+                        <!-- arrow 2 -->
+                        <line x1="220" y1="162" x2="220" y2="184" stroke="#5b4bd6" stroke-width="2" marker-end="url(#ah)"/>
+                        <text x="232" y="178" font-family="'JetBrains Mono', monospace" font-size="10.5" fill="#5b4bd6">prepare() &middot; execute()</text>
+
+                        <!-- PDO -->
+                        <rect x="70" y="186" width="300" height="62" rx="12" fill="#ffffff" stroke="#777bb4" stroke-width="2"/>
+                        <text x="220" y="207" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" letter-spacing="1.5" fill="#777bb4">THE DRIVER</text>
+                        <text x="220" y="227" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="16" font-weight="700" fill="#17162b">PDO</text>
+                        <text x="220" y="243" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" fill="#8b88a3">prepared statements &middot; one connection</text>
+
+                        <!-- arrow 3 -->
+                        <line x1="220" y1="248" x2="220" y2="270" stroke="#5b4bd6" stroke-width="2" marker-end="url(#ah)"/>
+                        <text x="232" y="264" font-family="'JetBrains Mono', monospace" font-size="10.5" fill="#5b4bd6">SQL over the wire</text>
+
+                        <!-- MySQL server (database cylinder) -->
+                        <path d="M125,286 v91 a95,15 0 0 0 190,0 v-91" fill="#e6f7f2" stroke="#0ea98a" stroke-width="2"/>
+                        <ellipse cx="220" cy="286" rx="95" ry="15" fill="#d6f2ea" stroke="#0ea98a" stroke-width="2"/>
+                        <text x="220" y="330" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="16" font-weight="700" fill="#0b8f74">MySQL server</text>
+                        <text x="220" y="349" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10.5" fill="#8b88a3">users table</text>
+
+                        <!-- encapsulation bracket over PDO + MySQL -->
+                        <path d="M380,186 h6 v191 h-6" fill="none" stroke="#c9c4e8" stroke-width="1.5" stroke-dasharray="3 3"/>
+                        <text x="398" y="281" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" fill="#8b88a3" transform="rotate(-90 398 281)">hidden behind the repo</text>
+                    </svg>
+                    <figcaption>The application only ever calls the <span class="req">repository</span> — <code>find()</code>, <code>create()</code>, <code>seedMany()</code>. The repository relies on <strong>PDO</strong> to run prepared statements, and PDO communicates with the <strong>MySQL server</strong>. Substituting MySQL for Postgres, or changing how rows are stored, requires no changes above the repository.</figcaption>
+                </figure>
+                <div class="code-card"><span class="tab">the shape</span>
+<pre><code class="language-php">final class UserRepository
+{
+    public function __construct(private readonly PDO $pdo) {}
+
+    public function all(): array          { /* prepared SELECT */ }
+    public function find(int $id): ?User   { /* prepared SELECT */ }
+    public function create(User $user): int { /* prepared INSERT */ }
+    // ...update(), delete(), seedMany()
+}</code></pre></div>
+                <p>Wiring it up requires one line — a connection is supplied, and subsequent calls operate on <code>User</code> objects rather than columns:</p>
+                <div class="code-card"><span class="tab">index.php</span>
+<pre><code class="language-php">$repo = new UserRepository(Database::connect());
+
+$users = $repo->all();      // User[]
+$user  = $repo->find(1);    // ?User</code></pre></div>
+                <p>The payoff is simple: every query for <code>users</code> lives in one file, callers work with <code>User</code> objects instead of raw columns and SQL, and because the prepared statements all sit in one place, no caller can concatenate SQL by accident. (This is the same idea Laravel later formalizes as a <strong>model</strong>.)</p>
+            </div>
+
+            <div class="sub">
+                <h3>The <code>UserRepository</code> class</h3>
+                <p>One dependency, seven methods — six public (the surface the application calls) and one private helper. The complete class at a glance:</p>
+                <figure class="figure">
+                    <svg viewBox="0 0 460 272" role="img" aria-labelledby="umlTitle umlDesc" xmlns="http://www.w3.org/2000/svg">
+                        <title id="umlTitle">UML class diagram of UserRepository</title>
+                        <desc id="umlDesc">UserRepository holds a private readonly PDO and exposes all, find, create, update, delete and seedMany, plus a private hydrate helper.</desc>
+                        <rect x="30" y="16" width="400" height="240" rx="10" fill="#ffffff" stroke="#5b4bd6" stroke-width="2"/>
+                        <!-- header compartment -->
+                        <path d="M30,60 v-34 a10,10 0 0 1 10,-10 h380 a10,10 0 0 1 10,10 v34 z" fill="#efecfd"/>
+                        <text x="230" y="34" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" fill="#8b88a3">&#171;repository&#187;</text>
+                        <text x="230" y="52" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="16" font-weight="700" fill="#5b4bd6">UserRepository</text>
+                        <line x1="30" y1="60" x2="430" y2="60" stroke="#5b4bd6" stroke-width="1.2"/>
+                        <!-- attribute compartment -->
+                        <text x="48" y="81" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#e5484d">- </tspan><tspan fill="#17162b" font-weight="600">pdo</tspan><tspan fill="#8b88a3"> : PDO</tspan></text>
+                        <text x="412" y="81" text-anchor="end" font-family="'JetBrains Mono', monospace" font-size="9.5" fill="#8b88a3">&#171;readonly&#187;</text>
+                        <line x1="30" y1="92" x2="430" y2="92" stroke="#5b4bd6" stroke-width="1.2"/>
+                        <!-- method compartment -->
+                        <text x="48" y="114" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">all</tspan><tspan fill="#8b88a3">() : User[]</tspan></text>
+                        <text x="48" y="136" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">find</tspan><tspan fill="#8b88a3">(id : int) : ?User</tspan></text>
+                        <text x="48" y="158" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">create</tspan><tspan fill="#8b88a3">(user : User) : int</tspan></text>
+                        <text x="48" y="180" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">update</tspan><tspan fill="#8b88a3">(id : int, status : Status) : bool</tspan></text>
+                        <text x="48" y="202" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">delete</tspan><tspan fill="#8b88a3">(id : int) : bool</tspan></text>
+                        <text x="48" y="224" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">seedMany</tspan><tspan fill="#8b88a3">(users : User[]) : void</tspan></text>
+                        <text x="48" y="246" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#e5484d">- </tspan><tspan fill="#17162b" font-weight="600">hydrate</tspan><tspan fill="#8b88a3">(row : array) : User</tspan></text>
+                    </svg>
+                    <figcaption><span class="req">+</span> is public API, <span class="res">&minus;</span> is private. Every public method runs a prepared statement; <code>hydrate()</code> is the shared helper that turns a raw row into a <code>User</code>.</figcaption>
+                </figure>
+                <table>
+                    <thead><tr><th>Method</th><th>Purpose</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>all()</code></td><td>Read every user, ordered by <code>id</code>, as a list of <code>User</code> objects.</td></tr>
+                        <tr><td><code>find($id)</code></td><td>Read a single user by primary key — returns the <code>User</code>, or <code>null</code> if no match exists.</td></tr>
+                        <tr><td><code>create($user)</code></td><td>Insert one new user and return the auto-increment <code>id</code> MySQL assigned.</td></tr>
+                        <tr><td><code>update($id, $status)</code></td><td>Change one user's status; returns whether the write succeeded.</td></tr>
+                        <tr><td><code>delete($id)</code></td><td>Remove one user by <code>id</code>; returns whether the write succeeded.</td></tr>
+                        <tr><td><code>seedMany($users)</code></td><td>Insert many users within a single transaction — either all rows are inserted, or none are.</td></tr>
+                        <tr><td><code>hydrate($row)</code> <em>(private)</em></td><td>Map one associative row to a <code>User</code> — the one place columns become an object.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="sub">
+                <h3>The domain it returns — <code>User</code> &amp; <code>Status</code></h3>
+                <p>The repository operates on two domain types, reused from the previous session: a <code>User</code> entity that carries a <code>Status</code> enum. <code>hydrate()</code> constructs these; the remainder of the application receives them.</p>
+                <figure class="figure">
+                    <svg viewBox="0 0 480 224" role="img" aria-labelledby="domTitle domDesc" xmlns="http://www.w3.org/2000/svg">
+                        <title id="domTitle">UML class diagram of User and Status</title>
+                        <desc id="domDesc">User is a readonly entity with name, age, address, email, status and id, and a getDisplayName method; its status field is a Status enum with cases active, inactive and pending.</desc>
+                        <defs>
+                            <marker id="oa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+                                <path d="M0,0 L10,5 L0,10" fill="none" stroke="#8b88a3" stroke-width="1.5"/>
+                            </marker>
+                        </defs>
+
+                        <!-- User -->
+                        <rect x="14" y="14" width="252" height="198" rx="10" fill="#ffffff" stroke="#5b4bd6" stroke-width="2"/>
+                        <path d="M14,52 v-28 a10,10 0 0 1 10,-10 h232 a10,10 0 0 1 10,10 v28 z" fill="#efecfd"/>
+                        <text x="140" y="32" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" fill="#8b88a3">&#171;entity &middot; readonly&#187;</text>
+                        <text x="140" y="48" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="16" font-weight="700" fill="#5b4bd6">User</text>
+                        <line x1="14" y1="52" x2="266" y2="52" stroke="#5b4bd6" stroke-width="1.2"/>
+                        <text x="30" y="72"  font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">name</tspan><tspan fill="#8b88a3"> : string</tspan></text>
+                        <text x="30" y="91"  font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">age</tspan><tspan fill="#8b88a3"> : int</tspan></text>
+                        <text x="30" y="110" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">address</tspan><tspan fill="#8b88a3"> : string</tspan></text>
+                        <text x="30" y="129" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">email</tspan><tspan fill="#8b88a3"> : string</tspan></text>
+                        <text x="30" y="148" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">status</tspan><tspan fill="#8b88a3"> : Status</tspan></text>
+                        <text x="30" y="167" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">id</tspan><tspan fill="#8b88a3"> : ?int</tspan></text>
+                        <line x1="14" y1="178" x2="266" y2="178" stroke="#5b4bd6" stroke-width="1.2"/>
+                        <text x="30" y="200" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">getDisplayName</tspan><tspan fill="#8b88a3">() : string</tspan></text>
+
+                        <!-- association User.status -> Status -->
+                        <line x1="266" y1="148" x2="316" y2="120" stroke="#8b88a3" stroke-width="1.5" marker-end="url(#oa)"/>
+                        <text x="289" y="124" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9" fill="#8b88a3">has&#8209;a</text>
+
+                        <!-- Status -->
+                        <rect x="316" y="58" width="160" height="118" rx="10" fill="#ffffff" stroke="#5b4bd6" stroke-width="2"/>
+                        <path d="M316,96 v-28 a10,10 0 0 1 10,-10 h140 a10,10 0 0 1 10,10 v28 z" fill="#efecfd"/>
+                        <text x="391" y="76" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" fill="#8b88a3">&#171;enum : string&#187;</text>
+                        <text x="391" y="91" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="15" font-weight="700" fill="#5b4bd6">Status</text>
+                        <line x1="316" y1="96" x2="476" y2="96" stroke="#5b4bd6" stroke-width="1.2"/>
+                        <text x="330" y="118" font-family="'JetBrains Mono', monospace" font-size="11"><tspan fill="#17162b" font-weight="600">Active</tspan><tspan fill="#8b88a3"> = </tspan><tspan fill="#0ea98a">'active'</tspan></text>
+                        <text x="330" y="137" font-family="'JetBrains Mono', monospace" font-size="11"><tspan fill="#17162b" font-weight="600">Inactive</tspan><tspan fill="#8b88a3"> = </tspan><tspan fill="#0ea98a">'inactive'</tspan></text>
+                        <text x="330" y="156" font-family="'JetBrains Mono', monospace" font-size="11"><tspan fill="#17162b" font-weight="600">Pending</tspan><tspan fill="#8b88a3"> = </tspan><tspan fill="#0ea98a">'pending'</tspan></text>
+                    </svg>
+                    <figcaption>Every <code>User</code> field is <code>readonly</code>, set once at construction. Because <code>status</code> is typed as the <code>Status</code> enum, a user can only ever hold one of the three valid states — the database <code>ENUM</code> and the PHP enum remain synchronized.</figcaption>
+                </figure>
+            </div>
+
+            <div class="sub">
+                <h3>Named vs positional parameters <span class="star">&#9733; recommended</span></h3>
+                <p>A prepared statement has placeholders for its values. PDO supports two styles:</p>
+                <div class="ba">
+                    <div class="code-card"><span class="tab">positional</span>
+<pre><code class="language-php">$stmt = $pdo->prepare(
+    'SELECT * FROM users WHERE id = ? AND status = ?'
+);
+$stmt->execute([$id, $status]);</code></pre></div>
+                    <div class="code-card"><span class="tab">named</span>
+<pre><code class="language-php">$stmt = $pdo->prepare(
+    'SELECT * FROM users WHERE id = :id AND status = :status'
+);
+$stmt->execute(['id' => $id, 'status' => $status]);</code></pre></div>
+                </div>
+                <p>Named parameters read like the SQL they populate and do not break when a column is reordered — every query below uses this style.</p>
+            </div>
+
+            <div class="sub">
+                <h3>Fetch modes</h3>
+                <p>Once a statement has run, three methods retrieve the results, depending on how much data is required:</p>
+                <table>
+                    <thead><tr><th>Method</th><th>Returns</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>fetch()</code></td><td>one row (or <code>false</code>) — for a single record</td></tr>
+                        <tr><td><code>fetchAll()</code></td><td>every row, as an array — for a list</td></tr>
+                        <tr><td><code>fetchObject()</code></td><td>one row as a <code>stdClass</code> (or a class you name)</td></tr>
+                    </tbody>
+                </table>
+                <p>The default fetch mode was set once in <code>Database::connect()</code> — <code>PDO::FETCH_ASSOC</code> — so every <code>fetch()</code>/<code>fetchAll()</code> below returns plain associative arrays, ready to hydrate into a <code>User</code>.</p>
+                <div class="callout"><strong>When to <code>execute()</code>, when to <code>fetch()</code>:</strong> <code>execute()</code> <em>runs</em> the statement and returns <code>true</code>/<code>false</code> — <strong>every</strong> query calls it, read or write. <code>fetch()</code>/<code>fetchAll()</code> only <em>retrieve rows</em>, so they come <strong>after</strong> <code>execute()</code> and <strong>only for a <code>SELECT</code></strong>.</div>
+                <table>
+                    <thead><tr><th>Query</th><th>After <code>execute()</code>…</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>SELECT</code> one row</td><td><code>fetch()</code> → the row, or <code>false</code></td></tr>
+                        <tr><td><code>SELECT</code> many rows</td><td><code>fetchAll()</code> → an array of rows</td></tr>
+                        <tr><td><code>INSERT</code></td><td>nothing to fetch — read <code>lastInsertId()</code> for the new id</td></tr>
+                        <tr><td><code>UPDATE</code> / <code>DELETE</code></td><td>nothing to fetch — check <code>rowCount()</code> for rows affected</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="sub">
+                <h3>Even a plain <code>SELECT</code> uses <code>prepare()</code></h3>
+                <p>The absence of parameters does not mean <code>prepare()</code> should be skipped — maintaining a single path ensures there is only one way for anything to reach the database:</p>
+                <div class="code-card"><span class="tab">src/UserRepository.php</span>
+<pre><code class="language-php">    /** @return User[] */
+    public function all(): array
+    {
+        $stmt = $this->pdo->prepare('SELECT * FROM users ORDER BY id');
+        $stmt->execute();
+        $rows = $stmt->fetchAll();
+
+        return array_map([$this, 'hydrate'], $rows);
+    }</code></pre></div>
+                <div class="callout"><code>UserRepository</code> never calls <code>$pdo-&gt;query()</code> — every read and write, parameters or not, is a prepared statement.</div>
+            </div>
+
+            <div class="sub">
+                <h3>Read one — <code>find()</code></h3>
+                <div class="code-card"><span class="tab">src/UserRepository.php</span>
+<pre><code class="language-php">    public function find(int $id): ?User
+    {
+        $stmt = $this->pdo->prepare('SELECT * FROM users WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+        $row = $stmt->fetch();
+
+        return $row ? $this->hydrate($row) : null;
+    }</code></pre></div>
+            </div>
+
+            <div class="sub">
+                <h3>Create — <code>create()</code></h3>
+                <div class="code-card"><span class="tab">src/UserRepository.php</span>
+<pre><code class="language-php">    public function create(User $user): int
+    {
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO users (name, age, address, email, status)
+             VALUES (:name, :age, :address, :email, :status)'
+        );
+        $stmt->execute([
+            'name'    => $user->name,
+            'age'     => $user->age,
+            'address' => $user->address,
+            'email'   => $user->email,
+            'status'  => $user->status->value,
+        ]);
+
+        return (int) $this->pdo->lastInsertId();
+    }</code></pre></div>
+                <p class="note"><code>lastInsertId()</code> reads back the auto-increment <code>id</code> MySQL just assigned, so the caller knows the new row's primary key.</p>
+            </div>
+
+            <div class="sub">
+                <h3>Update — <code>update()</code></h3>
+                <div class="code-card"><span class="tab">src/UserRepository.php</span>
+<pre><code class="language-php">    public function update(int $id, Status $status): bool
+    {
+        $stmt = $this->pdo->prepare('UPDATE users SET status = :status WHERE id = :id');
+
+        return $stmt->execute(['status' => $status->value, 'id' => $id]);
+    }</code></pre></div>
+            </div>
+
+            <div class="sub">
+                <h3>Delete — <code>delete()</code></h3>
+                <div class="code-card"><span class="tab">src/UserRepository.php</span>
+<pre><code class="language-php">    public function delete(int $id): bool
+    {
+        $stmt = $this->pdo->prepare('DELETE FROM users WHERE id = :id');
+
+        return $stmt->execute(['id' => $id]);
+    }</code></pre></div>
+                <div class="callout">Four methods, one shape: <code>prepare()</code> the SQL with named placeholders, <code>execute()</code> with the values. This constitutes the entire CRUD lesson.</div>
+            </div>
+        </section>
+
+        <!-- ===================== PART 4 — TRANSACTIONS & ERRORS ===================== -->
+        <section class="part" id="transactions">
+            <div class="part-head">
+                <div class="num">04</div>
+                <div class="pt"><h2>Transactions &amp; Errors</h2><p>All-or-nothing writes, and failures that can be caught</p></div>
+            </div>
+
+            <div class="sub">
+                <h3>All-or-nothing writes</h3>
+                <p>Inserting several rows one at a time leaves a window where some have landed and others have not — if row four fails, rows one through three are already committed. A <strong>transaction</strong> wraps the entire batch as one unit: <code>beginTransaction()</code> starts it, <code>commit()</code> makes every change permanent, and <code>rollBack()</code> undoes everything since the start if an exception is thrown.</p>
+                <div class="code-card"><span class="tab">src/UserRepository.php</span>
+<pre><code class="language-php">    /**
+     * Insert many users as one unit of work: either all rows land, or none do.
+     *
+     * @param User[] $users
+     */
+    public function seedMany(array $users): void
+    {
+        $this->pdo->beginTransaction();
+
+        try {
+            foreach ($users as $user) {
+                $this->create($user);
+            }
+            $this->pdo->commit();
+        } catch (PDOException $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
+    }</code></pre></div>
+            </div>
+
+            <div class="sub">
+                <h3>Catching <code>PDOException</code></h3>
+                <p>Because <code>Database::connect()</code> set <code>PDO::ATTR_ERRMODE</code> to <code>PDO::ERRMODE_EXCEPTION</code>, every failure — a duplicate email hitting the <code>UNIQUE</code> constraint, a dropped connection, a syntax error — throws a <code>PDOException</code> instead of returning <code>false</code> and requiring a manual check for failure.</p>
+                <div class="code-card"><span class="tab">example.php</span>
+<pre><code class="language-php">try {
+    $repo->create($user);
+} catch (PDOException $e) {
+    // e.g. duplicate email -> the UNIQUE KEY on `email` rejected it
+    echo 'Could not save user: ' . $e->getMessage();
+}</code></pre></div>
+                <div class="callout">Exceptions ensure that a failure cannot be <em>overlooked</em> — an uncaught exception halts execution loudly instead of corrupting data silently.</div>
+            </div>
+
+            <div class="sub">
+                <h3>Recap — persistence, implemented safely</h3>
+                <ul class="recap">
+                    <li><strong>Why PDO</strong> — one API, prepared statements close the injection hole</li>
+                    <li><strong>Connecting</strong> — DSN, credentials in <code>config.php</code>, and the two options that matter</li>
+                    <li><strong>CRUD</strong> — <code>prepare()</code> + <code>execute()</code>, every time, parameters or not</li>
+                    <li><strong>Transactions</strong> — <code>beginTransaction</code> / <code>commit</code> / <code>rollBack</code> for all-or-nothing writes</li>
+                </ul>
+                <div class="callout"><strong>Next session:</strong> an ORM (Eloquent) generates these same prepared statements for you, built directly on the PDO foundation you just learned.</div>
+            </div>
+        </section>
+
+        <!-- ===================== PROJECT STRUCTURE ===================== -->
+        <div class="sub" style="margin-top:72px;">
+            <h3>Project structure</h3>
+            <p>This is the same Composer + PSR-4 layout as the previous session, now including a database schema and two new classes — <code>Database</code> and <code>UserRepository</code>:</p>
+            <figure class="figure">
+                <div class="filetree" role="img" aria-label="Project folder structure for the PDO with MySQL workshop">
+                    <span class="ft"><span class="dir">pdo-mysql-workshop/</span></span><span class="note"></span>
+                    <span class="ft"><span class="tw">├── </span><span class="doc">class_lecture.html</span></span><span class="note">the lecture (this page)</span>
+                    <span class="ft"><span class="tw">├── </span><span class="doc">LAB.md</span></span><span class="note">the hands-on lab</span>
+                    <span class="ft"><span class="tw">├── </span><span class="doc">OUTLINE.md</span></span><span class="note">presenter notes</span>
+                    <span class="ft"><span class="tw">├── </span><span class="doc">README.md</span></span><span class="note">overview + quick start</span>
+                    <span class="ft"><span class="tw">├── </span><span class="sql">schema.sql</span></span><span class="note">users table + seed rows</span>
+                    <span class="ft"><span class="tw">└── </span><span class="dir">solution/</span></span><span class="note">the finished code</span>
+                    <span class="ft"><span class="tw">    ├── </span><span class="doc">composer.json</span></span><span class="note">PSR-4 autoload + Faker</span>
+                    <span class="ft"><span class="tw">    ├── </span><span class="php">config.php</span></span><span class="note">DB credentials (env-overridable)</span>
+                    <span class="ft"><span class="tw">    ├── </span><span class="php">index.php</span></span><span class="note">seed &rarr; read &rarr; update &rarr; delete</span>
+                    <span class="ft"><span class="tw">    └── </span><span class="dir">src/</span></span><span class="note">the App\ namespace</span>
+                    <span class="ft"><span class="tw">        ├── </span><span class="php">Status.php</span></span><span class="note">enum: active / inactive / pending</span>
+                    <span class="ft"><span class="tw">        ├── </span><span class="php">User.php</span></span><span class="note">the entity &mdash; readonly, typed</span>
+                    <span class="ft"><span class="tw">        ├── </span><span class="php">Database.php</span></span><span class="note">PDO factory &mdash; connect + DSN</span>
+                    <span class="ft"><span class="tw">        └── </span><span class="php">UserRepository.php</span></span><span class="note">the repository &mdash; CRUD + transactions</span>
+                </div>
+                <figcaption>The <span class="req">lab</span> builds <code>solution/</code> from the top down: import <code>schema.sql</code>, write <code>Database.php</code>, then extend <code>UserRepository</code> one method at a time.</figcaption>
+            </figure>
+        </div>
+
+        <!-- ===================== HANDOFF ===================== -->
+        <section class="handoff" id="handoff">
+            <div class="eyebrow">Exercise</div>
+            <h2>Persist users <span class="g">to a database</span></h2>
+            <p>Implement <code>Database::connect()</code>, build a <code>UserRepository</code>, and exercise it through seed, read, update, and delete operations — wrapped in a transaction and protected by prepared statements.</p>
+            <p style="margin-top:1em;">Ensure MySQL is running and <span class="pill soft">schema.sql</span> has been imported first. Then open <span class="pill">LAB.md</span> and follow the steps. A complete reference implementation is provided in <span class="pill soft">solution/</span>.</p>
+        </section>
+
+    </main>
+</div>
+
+<footer class="pagefoot">
+    PDO with MySQL Workshop &middot; Reference handout. &nbsp;
+    <a href="https://www.php.net/manual/en/book.pdo.php">PDO manual</a> &middot;
+    <a href="https://dev.mysql.com/doc/">MySQL docs</a> &middot;
+    <a href="https://github.com/FakerPHP/Faker">Faker</a> &middot;
+    <a href="https://laravel.com/docs/eloquent">Eloquent (next session)</a>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+    document.querySelectorAll('pre code').forEach((el) => { if (window.hljs) hljs.highlightElement(el); });
+
+    // Scroll-spy: highlight the current part in the TOC
+    const links = new Map();
+    document.querySelectorAll('.toc a').forEach((a) => links.set(a.getAttribute('href').slice(1), a));
+    const spy = new IntersectionObserver((entries) => {
+        entries.forEach((e) => {
+            if (e.isIntersecting) {
+                links.forEach((a) => a.classList.remove('active'));
+                const a = links.get(e.target.id);
+                if (a) a.classList.add('active');
+            }
+        });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    document.querySelectorAll('.part, #handoff').forEach((s) => spy.observe(s));
+</script>
+</body>
+</html>
