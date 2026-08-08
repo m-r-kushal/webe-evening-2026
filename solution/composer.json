@@ -6,7 +6,8 @@
         "ext-pdo": "*",
         "ext-pdo_mysql": "*",
         "fakerphp/faker": "^1.23",
-        "illuminate/database": "^13.24"
+        "illuminate/database": "^13.24",
+        "eftec/bladeone": "^4.19"
     },
     "autoload": {
         "psr-4": {
