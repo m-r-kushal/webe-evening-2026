@@ -1,0 +1,13 @@
+# Composer — installed dependencies, restored with `composer install`
+vendor/
+.idea
+# macOS
+.DS_Store
+
+# Editor / OS cruft
+*.swp
+*~
+Thumbs.db
+
+# Playwright MCP scratch output
+.playwright-mcp/
