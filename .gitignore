@@ -1,6 +1,5 @@
 # Composer — installed dependencies, restored with `composer install`
 vendor/
-
 # macOS
 .DS_Store
 
@@ -8,6 +7,6 @@ vendor/
 *.swp
 *~
 Thumbs.db
-
 # Playwright MCP scratch output
 .playwright-mcp/
+AGENTS.md
