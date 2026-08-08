@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PDO with MySQL — Workshop Handout</title>
+<title>Eloquent &amp; Blade — Workshop Handout</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
@@ -270,37 +270,39 @@ td code { font-size: 0.85em; }
 
 <header class="topbar">
     <div class="inner">
-        <span class="wordmark">PDO <span class="arrow">&rarr;</span> MySQL</span>
+        <span class="wordmark">Eloquent <span class="arrow">&rarr;</span> Blade</span>
         <nav class="topnav">
-            <a href="#why"><span>01</span> Why PDO</a>
-            <a href="#connect"><span>02</span> Connecting</a>
-            <a href="#crud"><span>03</span> CRUD</a>
-            <a href="#transactions"><span>04</span> Transactions</a>
+            <a href="#why"><span>01</span> Why an ORM</a>
+            <a href="#boot"><span>02</span> Bootstrapping</a>
+            <a href="#model"><span>03</span> The Model</a>
+            <a href="#crud"><span>04</span> CRUD</a>
+            <a href="#blade"><span>05</span> Blade</a>
             <a href="#handoff" class="lab">Start the lab &rarr;</a>
         </nav>
     </div>
 </header>
 
 <section class="hero">
-    <div class="eyebrow">Modern PHP, session two</div>
-    <h1>PDO <span class="g">with MySQL</span></h1>
-    <p class="lede">The previous session generated User objects in memory. This session persists them to a MySQL database.</p>
+    <div class="eyebrow">Modern PHP, session three</div>
+    <h1>Eloquent <span class="g">&amp; Blade</span></h1>
+    <p class="lede">Last session you hand-wrote every query and every <code>&lt;?php echo ?&gt;</code>. This session deletes both — and keeps the behaviour identical.</p>
     <div class="chips">
+        <span class="chip">Eloquent ORM</span>
+        <span class="chip">BladeOne</span>
+        <span class="chip">Active Record</span>
         <span class="chip">PHP 8.1+</span>
-        <span class="chip">PDO</span>
-        <span class="chip">MySQL 8</span>
-        <span class="chip">Prepared Statements</span>
     </div>
 </section>
 
 <section class="roadmap">
     <div class="roadmap-inner">
-        <h4>Where we are headed</h4>
-        <div class="road-row"><span class="n">01</span><span><strong>Why PDO?</strong> — the injection vulnerability it closes, and the single API it provides</span></div>
-        <div class="road-row"><span class="n">02</span><span><strong>Connecting</strong> — the DSN, the credentials in <code>config.php</code>, and the two options that matter</span></div>
-        <div class="road-row"><span class="n">03</span><span><strong>Prepared statements &amp; CRUD</strong> — a repository for read, create, update, delete</span></div>
-        <div class="road-row"><span class="n">04</span><span><strong>Transactions &amp; errors</strong> — all-or-nothing writes and caught failures</span></div>
-        <div class="road-row dest"><span class="n">&#9733;</span><span><strong>Next session</strong> — the ORM: query builders, relationships, JOINs</span></div>
+        <h4>The conversion, step by step</h4>
+        <div class="road-row"><span class="n">01</span><span><strong>Why an ORM?</strong> — what Eloquent replaces, and what it quietly keeps</span></div>
+        <div class="road-row"><span class="n">02</span><span><strong>Bootstrapping</strong> — Capsule and BladeOne without installing Laravel</span></div>
+        <div class="road-row"><span class="n">03</span><span><strong>The model</strong> — one class replaces <code>User</code> + <code>UserRepository</code></span></div>
+        <div class="road-row"><span class="n">04</span><span><strong>CRUD, converted</strong> — every repository method, side by side</span></div>
+        <div class="road-row"><span class="n">05</span><span><strong>Blade</strong> — a layout, two views, and the end of <code>htmlspecialchars()</code></span></div>
+        <div class="road-row dest"><span class="n">&#9733;</span><span><strong>Next session</strong> — relationships, migrations, and validation</span></div>
     </div>
 </section>
 
@@ -309,602 +311,827 @@ td code { font-size: 0.85em; }
     <aside class="toc">
         <h4>Contents</h4>
         <ul>
-            <li><a href="#why"><span class="tn">01</span> Why PDO?</a></li>
-            <li><a href="#connect"><span class="tn">02</span> Connecting</a></li>
-            <li><a href="#crud"><span class="tn">03</span> Prepared Statements &amp; CRUD</a></li>
-            <li><a href="#transactions"><span class="tn">04</span> Transactions &amp; Errors</a></li>
+            <li><a href="#why"><span class="tn">01</span> Why an ORM?</a></li>
+            <li><a href="#boot"><span class="tn">02</span> Bootstrapping</a></li>
+            <li><a href="#model"><span class="tn">03</span> The Model</a></li>
+            <li><a href="#crud"><span class="tn">04</span> CRUD, Converted</a></li>
+            <li><a href="#blade"><span class="tn">05</span> Views with Blade</a></li>
+            <li><a href="#mvc"><span class="tn">06</span> The Result: MVC</a></li>
             <li><a href="#handoff"><span class="tn">&#9733;</span> Hands-on</a></li>
         </ul>
     </aside>
 
     <main class="content">
 
-        <!-- ===================== PART 1 — WHY PDO? ===================== -->
+        <!-- ===================== PART 1 — WHY AN ORM? ===================== -->
         <section class="part" id="why">
             <div class="part-head">
                 <div class="num">01</div>
-                <div class="pt"><h2>Why PDO?</h2><p>The extension that replaced a security hole</p></div>
+                <div class="pt"><h2>Why an ORM?</h2><p>What Eloquent replaces — and what it quietly keeps</p></div>
             </div>
 
             <div class="sub">
-                <h3>What is PDO?</h3>
-                <p><strong>PDO</strong> — <strong>PHP Data Objects</strong> — is the database layer built into PHP itself (since version 5.1, enabled by default). It provides one small, object-oriented API for interacting with a relational database: ordinary SQL is written directly, and PDO standardises how a program <em>connects</em>, sends <em>parameters</em> safely, reads <em>results</em>, and wraps writes in <em>transactions</em>.</p>
-                <p>The API consists of just two objects:</p>
-                <table>
-                    <thead><tr><th>Object</th><th>What it is</th></tr></thead>
-                    <tbody>
-                        <tr><td><code>PDO</code></td><td>the connection — one per database, created once (the <code>Database::connect()</code> method in this project)</td></tr>
-                        <tr><td><code>PDOStatement</code></td><td>a single query — what <code>prepare()</code> returns and <code>execute()</code> runs</td></tr>
-                    </tbody>
-                </table>
-                <p class="note">PDO is <strong>not</strong> an ORM: it does not generate SQL or map tables to classes. It is the safe, consistent foundation on which an ORM is built — which is why this session begins here.</p>
-                <div class="callout">One connection object, one statement object, and the same methods for every database — this constitutes the entire surface area of PDO.</div>
+                <h3>Where the last session left off</h3>
+                <p>The PDO session ended with a working application: a <code>Database</code> factory, a <code>UserRepository</code> holding every prepared statement, and a <code>User</code> entity that <code>hydrate()</code> built from each row. Nothing about it was wrong. But look at what it cost to answer one question — <em>list the users</em>:</p>
+                <div class="code-card"><span class="tab">the old path</span>
+<pre><code class="language-php">$repo  = new UserRepository(Database::connect()); // 1. build a connection, inject it
+$users = $repo->all();                            // 2. prepare('SELECT * FROM users ORDER BY id')
+                                                  // 3. execute()
+                                                  // 4. fetchAll()
+                                                  // 5. array_map hydrate() -> User[]</code></pre></div>
+                <p>Five moving parts, and four of them are the same for every table you will ever write. An <strong>ORM</strong> — Object-Relational Mapper — is the library that writes those four for you.</p>
             </div>
 
             <div class="sub">
-                <h3><code>mysql_*</code> has been removed</h3>
-                <p>Legacy PHP tutorials access MySQL through functions such as <code>mysql_query()</code> and <code>mysql_fetch_assoc()</code>. That extension was deprecated in PHP 5.5 and <strong>removed entirely in PHP 7</strong> — code that uses it will not run on any PHP version deployed today.</p>
-                <table>
-                    <thead><tr><th>Extension</th><th>Status</th></tr></thead>
-                    <tbody>
-                        <tr><td><code>mysql_*</code></td><td>removed in PHP 7 — do not use</td></tr>
-                        <tr><td><code>mysqli_*</code></td><td>still maintained, but MySQL-only</td></tr>
-                        <tr><td><code>PDO</code></td><td>one API for MySQL, Postgres, SQLite, SQL Server — used in this workshop</td></tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="sub">
-                <h3>The takeaway: use PDO</h3>
-                <p>You'll still find older tutorials using <code>mysqli</code> — it works, but it's MySQL-only and needs type codes and by-reference binds for every query. This workshop uses <strong>PDO</strong>: one modern API that works across databases and makes prepared statements the natural way to query. From here on, everything is PDO — connect, <code>prepare()</code>, <code>execute()</code>, <code>fetch()</code>.</p>
-            </div>
-
-            <div class="sub">
-                <h3>The SQL injection vulnerability</h3>
-                <p>Concatenating user input into a SQL string is not merely poor style; it allows an attacker to rewrite the query. SQL must never be built with string concatenation:</p>
+                <h3>What Eloquent actually is</h3>
+                <p><strong>Eloquent</strong> is Laravel's ORM, shipped as the standalone <code>illuminate/database</code> package — it works in any PHP project, which is exactly how this workshop uses it. It follows the <strong>Active Record</strong> pattern: <em>one class per table</em>, and that class is not just a bag of data, it <em>is</em> the query interface.</p>
                 <div class="ba">
                     <div>
-                        <span class="tag before">NEVER</span>
-                        <div class="code-card"><span class="tab">unsafe.php</span>
-<pre><code class="language-php">// Never used in this solution — for illustration only.
-$id  = $_GET['id'];
-$sql = "SELECT * FROM users WHERE id = $id";
-$row = $conn->query($sql)->fetch();
+                        <span class="tag before">DATA MAPPER (last session)</span>
+                        <div class="code-card"><span class="tab">two classes</span>
+<pre><code class="language-php">// User    — holds the data, knows no SQL
+// UserRepo — holds the SQL, knows no data
 
-// ?id=1 OR 1=1  ->  every row comes back</code></pre></div>
+$repo->find(1);
+$repo->create($user);
+$repo->delete(1);</code></pre></div>
                     </div>
                     <div>
-                        <span class="tag after">PREPARED</span>
-                        <div class="code-card"><span class="tab">safe.php</span>
-<pre><code class="language-php">$stmt = $pdo->prepare('SELECT * FROM users WHERE id = :id');
-$stmt->execute(['id' => $_GET['id']]);
-$row = $stmt->fetch();
+                        <span class="tag after">ACTIVE RECORD (Eloquent)</span>
+                        <div class="code-card"><span class="tab">one class</span>
+<pre><code class="language-php">// User — holds the data AND the queries
 
-// the value is bound, never interpolated —
-// it can never change what the query means</code></pre></div>
+User::find(1);
+User::create([...]);
+User::destroy(1);</code></pre></div>
                     </div>
                 </div>
-                <div class="callout">A prepared statement sends the SQL <strong>and</strong> the values separately. The database compiles the query once; user input can never rewrite it.</div>
+                <div class="callout">The repository does not disappear because it was a bad idea — it disappears because <strong>Eloquent already is one</strong>, generated for every model you declare.</div>
             </div>
 
             <div class="sub">
-                <h3>One API, many drivers</h3>
-                <p><strong>PDO</strong> (PHP Data Objects) is a single, consistent API for interacting with any relational database. Swapping the DSN prefix and driver leaves almost all application code — <code>prepare()</code>, <code>execute()</code>, <code>fetch()</code> — unchanged.</p>
+                <h3>What does <em>not</em> change</h3>
+                <p>This is the part students most often get wrong. Eloquent is not a replacement for PDO — it is a layer <em>on top of</em> it. Every lesson from last session is still running underneath:</p>
                 <table>
-                    <thead><tr><th>Driver</th><th>DSN prefix</th></tr></thead>
+                    <thead><tr><th>Last session</th><th>Still true with Eloquent</th></tr></thead>
                     <tbody>
-                        <tr><td>MySQL</td><td><code>mysql:host=...;dbname=...</code></td></tr>
-                        <tr><td>PostgreSQL</td><td><code>pgsql:host=...;dbname=...</code></td></tr>
-                        <tr><td>SQLite</td><td><code>sqlite:/path/to/file.db</code></td></tr>
+                        <tr><td>PDO opens the connection</td><td>Yes — Eloquent creates a <code>PDO</code> object internally from the same credentials</td></tr>
+                        <tr><td><code>prepare()</code> + <code>execute()</code> for every query</td><td>Yes — every Eloquent query is a prepared statement with bound values</td></tr>
+                        <tr><td>SQL injection is closed by binding</td><td>Yes — <code>User::find($_GET['id'])</code> binds the id, never interpolates it</td></tr>
+                        <tr><td>Transactions with commit / rollBack</td><td>Yes — wrapped in <code>Capsule::transaction()</code></td></tr>
+                        <tr><td>You write the SQL string by hand</td><td><strong>No</strong> — this is the only thing being taken away</td></tr>
                     </tbody>
                 </table>
-                <p class="note">This workshop uses the MySQL driver — the same PDO interface applies to every database listed above.</p>
-            </div>
-        </section>
-
-        <!-- ===================== PART 2 — CONNECTING ===================== -->
-        <section class="part" id="connect">
-            <div class="part-head">
-                <div class="num">02</div>
-                <div class="pt"><h2>Connecting</h2><p>The DSN, the credentials, and two options that matter</p></div>
+                <p class="note">Turn on the query log and you will see <code>select * from `users` order by `id` asc</code> with real bindings. Same prepared statements, written by a machine.</p>
             </div>
 
             <div class="sub">
-                <h3>DSN anatomy</h3>
-                <p>The <strong>DSN</strong> (Data Source Name) is a single string that tells PDO which driver to use and where the database resides:</p>
-                <div class="code-card"><span class="tab">dsn</span>
-<pre><code class="language-text">mysql:host=127.0.0.1;port=3306;dbname=webe_lab;charset=utf8mb4</code></pre></div>
-                <table>
-                    <thead><tr><th>Piece</th><th>Meaning</th></tr></thead>
-                    <tbody>
-                        <tr><td><code>mysql:</code></td><td>which PDO driver to load</td></tr>
-                        <tr><td><code>host=</code></td><td>where the server is</td></tr>
-                        <tr><td><code>port=</code></td><td>which port the server is listening on</td></tr>
-                        <tr><td><code>dbname=</code></td><td>which database on that server</td></tr>
-                        <tr><td><code>charset=</code></td><td>how text is encoded on the wire — always <code>utf8mb4</code></td></tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="sub">
-                <h3>Where the credentials live — <code>config.php</code></h3>
-                <p>The connection details are not hard-coded into the class that opens the connection. They sit in one small file that returns a plain array, so any value can be overridden by an environment variable — handy for CI or a shared classroom server without touching code:</p>
-                <div class="code-card"><span class="tab">config.php</span>
-<pre><code class="language-php">&lt;?php
-
-declare(strict_types=1);
-
-// Each value falls back to a sensible default, but can be overridden
-// with an environment variable (DB_HOST, DB_PASS, …).
-return [
-    'host'    => getenv('DB_HOST') ?: '127.0.0.1',
-    'port'    => getenv('DB_PORT') ?: '3306',
-    'dbname'  => getenv('DB_NAME') ?: 'webe_lab',
-    'user'    => getenv('DB_USER') ?: 'root',
-    'pass'    => getenv('DB_PASS') ?: '',
-    'charset' => 'utf8mb4',
-];</code></pre></div>
-                <p class="note">Keeping credentials out of the code is the point: the same <code>Database</code> class connects to a laptop, to CI, or to production — only the environment changes.</p>
-            </div>
-
-            <div class="sub">
-                <h3>The connection &amp; its two options</h3>
-                <p><code>Database::connect()</code> does three things: it loads <code>config.php</code>, assembles those values into the DSN string, then opens the <code>PDO</code> connection. The username and password are never part of the DSN — they are separate arguments — and the fourth argument is an options array. Two options matter every time:</p>
-                <table>
-                    <thead><tr><th>Option</th><th>What it does</th></tr></thead>
-                    <tbody>
-                        <tr><td><code>PDO::ATTR_ERRMODE</code></td><td>throw <code>PDOException</code> on any error, instead of failing silently</td></tr>
-                        <tr><td><code>PDO::ATTR_DEFAULT_FETCH_MODE</code></td><td>rows come back as associative arrays by default</td></tr>
-                    </tbody>
-                </table>
-                <p>Combined, these form the entire connection lesson in one class:</p>
-                <div class="code-card"><span class="tab">src/Database.php</span>
-<pre><code class="language-php">&lt;?php
-
-declare(strict_types=1);
-
-namespace App;
-
-use PDO;
-
-/**
- * Builds a correctly-configured PDO connection to MySQL.
- *
- * The whole "connecting" lesson in one place: load the settings, build the
- * DSN, then open one PDO connection with the two options that matter.
- */
-final class Database
-{
-    public static function connect(): PDO
-    {
-        // 1. Load the credentials and settings from config.php (see above).
-        $config = require __DIR__ . '/../config.php';
-
-        // 2. Build the DSN — driver + where the database lives + charset.
-        $dsn = sprintf(
-            'mysql:host=%s;port=%s;dbname=%s;charset=%s',
-            $config['host'],
-            $config['port'],
-            $config['dbname'],
-            $config['charset'],
-        );
-
-        // 3. Open the connection. User and password are separate
-        //    arguments — never part of the DSN.
-        return new PDO($dsn, $config['user'], $config['pass'], [
-            // Turn silent failures into exceptions we can catch.
-            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-            // Rows come back as associative arrays by default.
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        ]);
-    }
-}</code></pre></div>
-                <div class="callout">Call it once — <code>Database::connect()</code> — and every repository in the app shares the same correctly-configured <code>PDO</code> instance.</div>
-                <p>This class is the smallest in the project, holding no state of its own — only a single static factory method:</p>
+                <h3>The layers, after the conversion</h3>
+                <p>Two boxes are new, and two are the ones you built last session — now hidden below the model:</p>
                 <figure class="figure">
-                    <svg viewBox="0 0 460 150" role="img" aria-labelledby="dbTitle dbDesc" xmlns="http://www.w3.org/2000/svg">
-                        <title id="dbTitle">UML class diagram of Database</title>
-                        <desc id="dbDesc">Database is a stateless factory with one static method, connect, returning a PDO.</desc>
-                        <rect x="110" y="14" width="240" height="124" rx="10" fill="#ffffff" stroke="#5b4bd6" stroke-width="2"/>
-                        <path d="M110,52 v-28 a10,10 0 0 1 10,-10 h220 a10,10 0 0 1 10,10 v28 z" fill="#efecfd"/>
-                        <text x="230" y="32" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" fill="#8b88a3">&#171;factory&#187;</text>
-                        <text x="230" y="48" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="16" font-weight="700" fill="#5b4bd6">Database</text>
-                        <line x1="110" y1="52" x2="350" y2="52" stroke="#5b4bd6" stroke-width="1.2"/>
-                        <text x="230" y="74" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-style="italic" fill="#8b88a3">(no instance state)</text>
-                        <line x1="110" y1="88" x2="350" y2="88" stroke="#5b4bd6" stroke-width="1.2"/>
-                        <text x="128" y="113" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600" text-decoration="underline">connect</tspan><tspan fill="#8b88a3">() : PDO</tspan></text>
-                        <text x="332" y="113" text-anchor="end" font-family="'JetBrains Mono', monospace" font-size="9.5" fill="#8b88a3">&#171;static&#187;</text>
-                    </svg>
-                    <figcaption>Underlined and marked <code>&#171;static&#187;</code>: <code>Database::connect()</code> is called on the class itself — there is no <code>new Database()</code>.</figcaption>
-                </figure>
-            </div>
-        </section>
-
-        <!-- ===================== PART 3 — PREPARED STATEMENTS & CRUD ===================== -->
-        <section class="part" id="crud">
-            <div class="part-head">
-                <div class="num">03</div>
-                <div class="pt"><h2>Prepared Statements &amp; CRUD</h2><p>Read, create, update, delete — one pattern, every time</p></div>
-            </div>
-
-            <div class="sub">
-                <h3>The repository pattern</h3>
-                <p>Before examining the individual queries, consider the class that holds them. Rather than scattering <code>prepare()</code> calls across the application, all the SQL for one entity resides in a single class — a <strong>repository</strong>. The remainder of the code requests what it needs (<code>find($id)</code>, <code>create($user)</code>) and never handles a query string or a raw row directly.</p>
-                <figure class="figure">
-                    <svg viewBox="0 0 440 400" role="img" aria-labelledby="archTitle archDesc" xmlns="http://www.w3.org/2000/svg">
-                        <title id="archTitle">The layers from your app down to the MySQL server</title>
-                        <desc id="archDesc">Your app calls the UserRepository, which uses PDO, which talks to the MySQL server. PDO and MySQL are hidden behind the repository.</desc>
+                    <svg viewBox="0 0 440 432" role="img" aria-labelledby="layTitle layDesc" xmlns="http://www.w3.org/2000/svg">
+                        <title id="layTitle">The layers from your pages down to the MySQL server</title>
+                        <desc id="layDesc">Your pages call the User model, the model uses Eloquent to build SQL, Eloquent uses PDO, and PDO talks to the MySQL server. Eloquent and PDO are generated for you.</desc>
                         <defs>
                             <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                                 <path d="M0,0 L10,5 L0,10 z" fill="#5b4bd6"/>
                             </marker>
                         </defs>
 
-                        <!-- App -->
-                        <rect x="70" y="18" width="300" height="54" rx="12" fill="#ffffff" stroke="#7a68f5" stroke-width="1.5"/>
-                        <text x="220" y="39" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" letter-spacing="1.5" fill="#8b88a3">YOUR APP</text>
-                        <text x="220" y="58" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="15" font-weight="600" fill="#17162b">index.php</text>
+                        <!-- Pages -->
+                        <rect x="60" y="14" width="300" height="52" rx="12" fill="#ffffff" stroke="#7a68f5" stroke-width="1.5"/>
+                        <text x="210" y="34" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" letter-spacing="1.5" fill="#8b88a3">YOUR PAGES</text>
+                        <text x="210" y="54" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="14" font-weight="600" fill="#17162b">index.php &middot; create.php &middot; delete.php</text>
 
-                        <!-- arrow 1 -->
-                        <line x1="220" y1="72" x2="220" y2="94" stroke="#5b4bd6" stroke-width="2" marker-end="url(#ah)"/>
-                        <text x="232" y="88" font-family="'JetBrains Mono', monospace" font-size="10.5" fill="#5b4bd6">$repo-&gt;find(1)</text>
+                        <line x1="210" y1="66" x2="210" y2="88" stroke="#5b4bd6" stroke-width="2" marker-end="url(#ah)"/>
+                        <text x="222" y="82" font-family="'JetBrains Mono', monospace" font-size="10.5" fill="#5b4bd6">User::orderBy('id')-&gt;get()</text>
 
-                        <!-- Repository (the focus) -->
-                        <rect x="70" y="96" width="300" height="66" rx="12" fill="#efecfd" stroke="#5b4bd6" stroke-width="2"/>
-                        <text x="220" y="118" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" letter-spacing="1.5" fill="#5b4bd6">THE REPOSITORY</text>
-                        <text x="220" y="139" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="16" font-weight="700" fill="#17162b">UserRepository</text>
-                        <text x="220" y="155" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" fill="#8b88a3">owns all the SQL for users</text>
+                        <!-- Model (the focus) -->
+                        <rect x="60" y="88" width="300" height="64" rx="12" fill="#efecfd" stroke="#5b4bd6" stroke-width="2"/>
+                        <text x="210" y="109" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" letter-spacing="1.5" fill="#5b4bd6">THE MODEL</text>
+                        <text x="210" y="130" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="16" font-weight="700" fill="#17162b">App\Model\User</text>
+                        <text x="210" y="146" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" fill="#8b88a3">one class = the users table</text>
 
-                        <!-- arrow 2 -->
-                        <line x1="220" y1="162" x2="220" y2="184" stroke="#5b4bd6" stroke-width="2" marker-end="url(#ah)"/>
-                        <text x="232" y="178" font-family="'JetBrains Mono', monospace" font-size="10.5" fill="#5b4bd6">prepare() &middot; execute()</text>
+                        <line x1="210" y1="152" x2="210" y2="174" stroke="#5b4bd6" stroke-width="2" marker-end="url(#ah)"/>
+                        <text x="222" y="168" font-family="'JetBrains Mono', monospace" font-size="10.5" fill="#5b4bd6">query builder</text>
+
+                        <!-- Eloquent -->
+                        <rect x="60" y="174" width="300" height="60" rx="12" fill="#ffffff" stroke="#777bb4" stroke-width="2"/>
+                        <text x="210" y="194" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" letter-spacing="1.5" fill="#777bb4">THE ORM</text>
+                        <text x="210" y="213" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="15" font-weight="700" fill="#17162b">Eloquent</text>
+                        <text x="210" y="228" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" fill="#8b88a3">writes the SQL &middot; hydrates the objects</text>
+
+                        <line x1="210" y1="234" x2="210" y2="256" stroke="#5b4bd6" stroke-width="2" marker-end="url(#ah)"/>
+                        <text x="222" y="250" font-family="'JetBrains Mono', monospace" font-size="10.5" fill="#5b4bd6">prepare() &middot; execute()</text>
 
                         <!-- PDO -->
-                        <rect x="70" y="186" width="300" height="62" rx="12" fill="#ffffff" stroke="#777bb4" stroke-width="2"/>
-                        <text x="220" y="207" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" letter-spacing="1.5" fill="#777bb4">THE DRIVER</text>
-                        <text x="220" y="227" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="16" font-weight="700" fill="#17162b">PDO</text>
-                        <text x="220" y="243" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" fill="#8b88a3">prepared statements &middot; one connection</text>
+                        <rect x="60" y="256" width="300" height="56" rx="12" fill="#ffffff" stroke="#777bb4" stroke-width="2"/>
+                        <text x="210" y="275" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" letter-spacing="1.5" fill="#777bb4">THE DRIVER</text>
+                        <text x="210" y="294" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="15" font-weight="700" fill="#17162b">PDO</text>
+                        <text x="210" y="308" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" fill="#8b88a3">last session &mdash; unchanged</text>
 
-                        <!-- arrow 3 -->
-                        <line x1="220" y1="248" x2="220" y2="270" stroke="#5b4bd6" stroke-width="2" marker-end="url(#ah)"/>
-                        <text x="232" y="264" font-family="'JetBrains Mono', monospace" font-size="10.5" fill="#5b4bd6">SQL over the wire</text>
+                        <line x1="210" y1="312" x2="210" y2="334" stroke="#5b4bd6" stroke-width="2" marker-end="url(#ah)"/>
 
-                        <!-- MySQL server (database cylinder) -->
-                        <path d="M125,286 v91 a95,15 0 0 0 190,0 v-91" fill="#e6f7f2" stroke="#0ea98a" stroke-width="2"/>
-                        <ellipse cx="220" cy="286" rx="95" ry="15" fill="#d6f2ea" stroke="#0ea98a" stroke-width="2"/>
-                        <text x="220" y="330" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="16" font-weight="700" fill="#0b8f74">MySQL server</text>
-                        <text x="220" y="349" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10.5" fill="#8b88a3">users table</text>
+                        <!-- MySQL -->
+                        <path d="M115,344 v58 a95,14 0 0 0 190,0 v-58" fill="#e6f7f2" stroke="#0ea98a" stroke-width="2"/>
+                        <ellipse cx="210" cy="344" rx="95" ry="14" fill="#d6f2ea" stroke="#0ea98a" stroke-width="2"/>
+                        <text x="210" y="382" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="15" font-weight="700" fill="#0b8f74">MySQL server</text>
+                        <text x="210" y="400" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10.5" fill="#8b88a3">users table</text>
 
-                        <!-- encapsulation bracket over PDO + MySQL -->
-                        <path d="M380,186 h6 v191 h-6" fill="none" stroke="#c9c4e8" stroke-width="1.5" stroke-dasharray="3 3"/>
-                        <text x="398" y="281" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" fill="#8b88a3" transform="rotate(-90 398 281)">hidden behind the repo</text>
+                        <!-- bracket over Eloquent + PDO -->
+                        <path d="M370,174 h6 v138 h-6" fill="none" stroke="#c9c4e8" stroke-width="1.5" stroke-dasharray="3 3"/>
+                        <text x="390" y="243" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" fill="#8b88a3" transform="rotate(-90 390 243)">you never write this</text>
                     </svg>
-                    <figcaption>The application only ever calls the <span class="req">repository</span> — <code>find()</code>, <code>create()</code>, <code>seedMany()</code>. The repository relies on <strong>PDO</strong> to run prepared statements, and PDO communicates with the <strong>MySQL server</strong>. Substituting MySQL for Postgres, or changing how rows are stored, requires no changes above the repository.</figcaption>
+                    <figcaption>Compare with last session's diagram: <code>UserRepository</code> has been replaced by <span class="req">the model</span>, and a new <strong>Eloquent</strong> layer now generates the prepared statements that you used to write by hand. <span class="res">PDO and MySQL are untouched.</span></figcaption>
                 </figure>
-                <div class="code-card"><span class="tab">the shape</span>
-<pre><code class="language-php">final class UserRepository
-{
-    public function __construct(private readonly PDO $pdo) {}
+            </div>
+        </section>
 
-    public function all(): array          { /* prepared SELECT */ }
-    public function find(int $id): ?User   { /* prepared SELECT */ }
-    public function create(User $user): int { /* prepared INSERT */ }
-    // ...update(), delete(), seedMany()
-}</code></pre></div>
-                <p>Wiring it up requires one line — a connection is supplied, and subsequent calls operate on <code>User</code> objects rather than columns:</p>
-                <div class="code-card"><span class="tab">index.php</span>
-<pre><code class="language-php">$repo = new UserRepository(Database::connect());
-
-$users = $repo->all();      // User[]
-$user  = $repo->find(1);    // ?User</code></pre></div>
-                <p>The payoff is simple: every query for <code>users</code> lives in one file, callers work with <code>User</code> objects instead of raw columns and SQL, and because the prepared statements all sit in one place, no caller can concatenate SQL by accident. (This is the same idea Laravel later formalizes as a <strong>model</strong>.)</p>
+        <!-- ===================== PART 2 — BOOTSTRAPPING ===================== -->
+        <section class="part" id="boot">
+            <div class="part-head">
+                <div class="num">02</div>
+                <div class="pt"><h2>Bootstrapping</h2><p>Eloquent and Blade without installing Laravel</p></div>
             </div>
 
             <div class="sub">
-                <h3>The <code>UserRepository</code> class</h3>
-                <p>One dependency, seven methods — six public (the surface the application calls) and one private helper. The complete class at a glance:</p>
-                <figure class="figure">
-                    <svg viewBox="0 0 460 272" role="img" aria-labelledby="umlTitle umlDesc" xmlns="http://www.w3.org/2000/svg">
-                        <title id="umlTitle">UML class diagram of UserRepository</title>
-                        <desc id="umlDesc">UserRepository holds a private readonly PDO and exposes all, find, create, update, delete and seedMany, plus a private hydrate helper.</desc>
-                        <rect x="30" y="16" width="400" height="240" rx="10" fill="#ffffff" stroke="#5b4bd6" stroke-width="2"/>
-                        <!-- header compartment -->
-                        <path d="M30,60 v-34 a10,10 0 0 1 10,-10 h380 a10,10 0 0 1 10,10 v34 z" fill="#efecfd"/>
-                        <text x="230" y="34" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" fill="#8b88a3">&#171;repository&#187;</text>
-                        <text x="230" y="52" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="16" font-weight="700" fill="#5b4bd6">UserRepository</text>
-                        <line x1="30" y1="60" x2="430" y2="60" stroke="#5b4bd6" stroke-width="1.2"/>
-                        <!-- attribute compartment -->
-                        <text x="48" y="81" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#e5484d">- </tspan><tspan fill="#17162b" font-weight="600">pdo</tspan><tspan fill="#8b88a3"> : PDO</tspan></text>
-                        <text x="412" y="81" text-anchor="end" font-family="'JetBrains Mono', monospace" font-size="9.5" fill="#8b88a3">&#171;readonly&#187;</text>
-                        <line x1="30" y1="92" x2="430" y2="92" stroke="#5b4bd6" stroke-width="1.2"/>
-                        <!-- method compartment -->
-                        <text x="48" y="114" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">all</tspan><tspan fill="#8b88a3">() : User[]</tspan></text>
-                        <text x="48" y="136" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">find</tspan><tspan fill="#8b88a3">(id : int) : ?User</tspan></text>
-                        <text x="48" y="158" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">create</tspan><tspan fill="#8b88a3">(user : User) : int</tspan></text>
-                        <text x="48" y="180" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">update</tspan><tspan fill="#8b88a3">(id : int, status : Status) : bool</tspan></text>
-                        <text x="48" y="202" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">delete</tspan><tspan fill="#8b88a3">(id : int) : bool</tspan></text>
-                        <text x="48" y="224" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">seedMany</tspan><tspan fill="#8b88a3">(users : User[]) : void</tspan></text>
-                        <text x="48" y="246" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#e5484d">- </tspan><tspan fill="#17162b" font-weight="600">hydrate</tspan><tspan fill="#8b88a3">(row : array) : User</tspan></text>
-                    </svg>
-                    <figcaption><span class="req">+</span> is public API, <span class="res">&minus;</span> is private. Every public method runs a prepared statement; <code>hydrate()</code> is the shared helper that turns a raw row into a <code>User</code>.</figcaption>
-                </figure>
+                <h3>Two packages, no framework</h3>
+                <p>Both tools are published as standalone Composer packages. Nothing else from Laravel comes along:</p>
+                <div class="code-card"><span class="tab">terminal</span>
+<pre><code class="language-bash">composer require illuminate/database
+composer require eftec/bladeone</code></pre></div>
                 <table>
-                    <thead><tr><th>Method</th><th>Purpose</th></tr></thead>
+                    <thead><tr><th>Package</th><th>What it gives you</th></tr></thead>
                     <tbody>
-                        <tr><td><code>all()</code></td><td>Read every user, ordered by <code>id</code>, as a list of <code>User</code> objects.</td></tr>
-                        <tr><td><code>find($id)</code></td><td>Read a single user by primary key — returns the <code>User</code>, or <code>null</code> if no match exists.</td></tr>
-                        <tr><td><code>create($user)</code></td><td>Insert one new user and return the auto-increment <code>id</code> MySQL assigned.</td></tr>
-                        <tr><td><code>update($id, $status)</code></td><td>Change one user's status; returns whether the write succeeded.</td></tr>
-                        <tr><td><code>delete($id)</code></td><td>Remove one user by <code>id</code>; returns whether the write succeeded.</td></tr>
-                        <tr><td><code>seedMany($users)</code></td><td>Insert many users within a single transaction — either all rows are inserted, or none are.</td></tr>
-                        <tr><td><code>hydrate($row)</code> <em>(private)</em></td><td>Map one associative row to a <code>User</code> — the one place columns become an object.</td></tr>
+                        <tr><td><code>illuminate/database</code></td><td>Eloquent — the real one, the same code Laravel ships</td></tr>
+                        <tr><td><code>eftec/bladeone</code></td><td>Blade templating in a <strong>single class</strong>, no Laravel container required</td></tr>
+                    </tbody>
+                </table>
+                <p class="note">BladeOne is a faithful reimplementation of Blade's syntax, not Laravel's own engine — it compiles <code>@extends</code>, <code>@section</code>, <code>{{ }}</code> and friends to plain PHP, exactly as Blade does.</p>
+            </div>
+
+            <div class="sub">
+                <h3><code>bootstrap.php</code> — the new front door</h3>
+                <p>Last session, every page started with <code>Database::connect()</code>. Now one file wires up both tools, and every page requires <em>it</em> instead of <code>vendor/autoload.php</code>:</p>
+                <div class="code-card"><span class="tab">solution/bootstrap.php</span>
+<pre><code class="language-php">&lt;?php
+
+require __DIR__ . '/vendor/autoload.php';
+
+use eftec\bladeone\BladeOne;
+use Illuminate\Database\Capsule\Manager as Capsule;
+
+// Same config.php as the PDO lesson — only the key names differ from what
+// Capsule expects, so we map them here.
+$dbConfig = require __DIR__ . '/config.php';
+
+$db = new Capsule;
+$db->addConnection([
+    'driver'    => 'mysql',
+    'host'      => $dbConfig['host'],
+    'port'      => $dbConfig['port'],
+    'database'  => $dbConfig['dbname'],   // config.php calls it dbname
+    'username'  => $dbConfig['user'],     // config.php calls it user
+    'password'  => $dbConfig['pass'],     // config.php calls it pass
+    'charset'   => $dbConfig['charset'],
+    'collation' => 'utf8mb4_unicode_ci',
+    'prefix'    => '',
+]);
+
+// setAsGlobal() lets models resolve the connection without being handed one;
+// bootEloquent() switches the query builder on for Model subclasses.
+$db->setAsGlobal();
+$db->bootEloquent();
+
+// Blade: where the templates live, where the compiled PHP is cached.
+$views = __DIR__ . '/views';
+$cache = __DIR__ . '/cache';
+
+$view = new BladeOne($views, $cache, BladeOne::MODE_AUTO);</code></pre></div>
+                <div class="callout"><strong>Watch the key names.</strong> <code>config.php</code> returns <code>dbname</code>&nbsp;/&nbsp;<code>user</code>&nbsp;/&nbsp;<code>pass</code>; Capsule expects <code>database</code>&nbsp;/&nbsp;<code>username</code>&nbsp;/&nbsp;<code>password</code>. Copy the array across without mapping and every credential silently arrives as <code>null</code> — the connection fails with "access denied" and the config file looks perfectly fine.</div>
+            </div>
+
+            <div class="sub">
+                <h3>What those three calls do</h3>
+                <table>
+                    <thead><tr><th>Call</th><th>Why it is there</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>addConnection([...])</code></td><td>Registers the credentials. This is the DSN lesson from last session, expressed as an array instead of a string.</td></tr>
+                        <tr><td><code>setAsGlobal()</code></td><td>Makes this the default connection, so a model can find it on its own — no constructor injection, which is why <code>User::all()</code> works with no wiring.</td></tr>
+                        <tr><td><code>bootEloquent()</code></td><td>Starts the ORM itself. Without it you still have the query builder, but <code>Model</code> subclasses have nothing to resolve against.</td></tr>
+                    </tbody>
+                </table>
+                <div class="ba">
+                    <div>
+                        <span class="tag before">BEFORE</span>
+                        <div class="code-card"><span class="tab">every page</span>
+<pre><code class="language-php">require __DIR__ . '/vendor/autoload.php';
+
+$repo = new UserRepository(
+    Database::connect()
+);</code></pre></div>
+                    </div>
+                    <div>
+                        <span class="tag after">AFTER</span>
+                        <div class="code-card"><span class="tab">every page</span>
+<pre><code class="language-php">require __DIR__ . '/bootstrap.php';
+
+// $view is ready; models find the
+// connection by themselves</code></pre></div>
+                    </div>
+                </div>
+                <p class="note">The <code>cache/</code> folder must exist and be writable — BladeOne compiles each template to plain PHP there and reuses it until the <code>.blade.php</code> file changes. Add it to <code>.gitignore</code>; it is build output, not source.</p>
+            </div>
+        </section>
+
+        <!-- ===================== PART 3 — THE MODEL ===================== -->
+        <section class="part" id="model">
+            <div class="part-head">
+                <div class="num">03</div>
+                <div class="pt"><h2>The Model</h2><p>One class replaces <code>User</code> <em>and</em> <code>UserRepository</code></p></div>
+            </div>
+
+            <div class="sub">
+                <h3>Deleting 120 lines</h3>
+                <p>The conversion removes three files from <code>src/</code> — <code>Database.php</code>, <code>User.php</code>, <code>UserRepository.php</code> — and adds one:</p>
+                <div class="code-card"><span class="tab">solution/src/Model/User.php</span>
+<pre><code class="language-php">&lt;?php
+
+declare(strict_types=1);
+
+namespace App\Model;
+
+use App\Status;
+use Illuminate\Database\Eloquent\Model;
+
+class User extends Model
+{
+    /** Eloquent would guess "users" from the class name; being explicit is cheap. */
+    protected $table = 'users';
+
+    /**
+     * The table has created_at (filled by the column default) but no updated_at,
+     * so let the database own the timestamps instead of Eloquent.
+     */
+    public $timestamps = false;
+
+    /** Only these may be set from a mass-assignment array like User::create($_POST). */
+    protected $fillable = ['name', 'age', 'address', 'email', 'status'];
+
+    /** Hand back real types — including the same Status enum the PDO lesson used. */
+    protected $casts = [
+        'age'    => 'integer',
+        'status' => Status::class,
+    ];
+
+    public function getDisplayName(): string
+    {
+        return strtoupper($this->name);
+    }
+}</code></pre></div>
+                <p>That is the whole model. There is no <code>find()</code>, no <code>create()</code>, no <code>hydrate()</code> — <code>extends Model</code> supplies all of them.</p>
+            </div>
+
+            <div class="sub">
+                <h3>The four properties, and why each is set</h3>
+                <table>
+                    <thead><tr><th>Property</th><th>What it controls</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>$table</code></td><td>Which table the class maps to. Eloquent's default guess is the snake_case plural of the class name — <code>User</code> &rarr; <code>users</code> — so this line is optional here, and essential the moment your table is named <code>tbl_user</code>.</td></tr>
+                        <tr><td><code>$timestamps</code></td><td>Eloquent expects <strong>both</strong> <code>created_at</code> and <code>updated_at</code> and writes them itself. Our <code>schema.sql</code> has only <code>created_at</code>, with a <code>DEFAULT CURRENT_TIMESTAMP</code>. Leave this <code>true</code> and every insert dies on the missing <code>updated_at</code> column.</td></tr>
+                        <tr><td><code>$fillable</code></td><td>The allow-list for mass assignment. Without it, <code>User::create($_POST)</code> throws — with it, a POST containing <code>id=1</code> or <code>is_admin=1</code> is silently ignored.</td></tr>
+                        <tr><td><code>$casts</code></td><td>Converts columns to PHP types on read and back on write. <code>age</code> comes out an <code>int</code>, not the string MySQL sent, and <code>status</code> comes out as the <code>Status</code> enum.</td></tr>
+                    </tbody>
+                </table>
+                <div class="callout"><strong>Mass assignment is a security feature, not a formality.</strong> <code>$fillable</code> is the reason a user cannot POST an extra field and promote themselves. Never replace it with <code>protected $guarded = [];</code> to "make the error go away".</div>
+            </div>
+
+            <div class="sub">
+                <h3>The enum cast — <code>hydrate()</code>, one line long</h3>
+                <p>Last session, keeping the PHP enum in sync with the MySQL <code>ENUM</code> was manual work inside <code>hydrate()</code>. The cast does both directions:</p>
+                <div class="ba">
+                    <div>
+                        <span class="tag before">BEFORE</span>
+                        <div class="code-card"><span class="tab">UserRepository::hydrate()</span>
+<pre><code class="language-php">private function hydrate(array $row): User
+{
+    return new User(
+        name: $row['name'],
+        age: (int) $row['age'],
+        address: $row['address'],
+        email: $row['email'],
+        status: Status::from($row['status']),
+        id: (int) $row['id'],
+    );
+}</code></pre></div>
+                    </div>
+                    <div>
+                        <span class="tag after">AFTER</span>
+                        <div class="code-card"><span class="tab">User::$casts</span>
+<pre><code class="language-php">protected $casts = [
+    'age'    => 'integer',
+    'status' => Status::class,
+];
+
+// reading:  $user->status instanceof Status
+// writing:  'status' => Status::Active
+//           -> stored as 'active'</code></pre></div>
+                    </div>
+                </div>
+                <p><code>src/Status.php</code> is <strong>unchanged</strong> from last session — the same three-case backed enum. That is the point of a cast: your domain types survive the switch to an ORM.</p>
+                <p class="note">One namespace detail: the model lives at <code>src/Model/User.php</code> under <code>namespace App\Model</code>. The existing PSR-4 rule <code>"App\\": "src/"</code> already resolves it — a subfolder needs no new autoload entry, and no <code>composer dump-autoload</code>.</p>
+            </div>
+        </section>
+
+        <!-- ===================== PART 4 — CRUD ===================== -->
+        <section class="part" id="crud">
+            <div class="part-head">
+                <div class="num">04</div>
+                <div class="pt"><h2>CRUD, Converted</h2><p>Every repository method, side by side</p></div>
+            </div>
+
+            <div class="sub">
+                <h3>Read many — <code>all()</code></h3>
+                <div class="ba">
+                    <div>
+                        <span class="tag before">BEFORE</span>
+                        <div class="code-card"><span class="tab">UserRepository.php</span>
+<pre><code class="language-php">public function all(): array
+{
+    $stmt = $this->pdo->prepare(
+        'SELECT * FROM users ORDER BY id'
+    );
+    $stmt->execute();
+    $rows = $stmt->fetchAll();
+
+    return array_map([$this, 'hydrate'], $rows);
+}
+// caller:
+$users = $repo->all();</code></pre></div>
+                    </div>
+                    <div>
+                        <span class="tag after">AFTER</span>
+                        <div class="code-card"><span class="tab">index.php</span>
+<pre><code class="language-php">$users = User::orderBy('id')->get();</code></pre></div>
+                    </div>
+                </div>
+                <p>The return type changed in a way worth naming: <code>get()</code> hands back an Eloquent <strong>Collection</strong>, not a plain array. It still <code>foreach</code>es identically, and it adds <code>-&gt;first()</code>, <code>-&gt;count()</code>, <code>-&gt;filter()</code>, <code>-&gt;pluck('email')</code> on top.</p>
+            </div>
+
+            <div class="sub">
+                <h3>Read one, and create</h3>
+                <div class="ba">
+                    <div>
+                        <span class="tag before">BEFORE</span>
+                        <div class="code-card"><span class="tab">UserRepository.php</span>
+<pre><code class="language-php">$stmt = $this->pdo->prepare(
+    'SELECT * FROM users WHERE id = :id'
+);
+$stmt->execute(['id' => $id]);
+$row = $stmt->fetch();
+$user = $row ? $this->hydrate($row) : null;
+
+// insert
+$stmt = $this->pdo->prepare(
+    'INSERT INTO users
+       (name, age, address, email, status)
+     VALUES
+       (:name, :age, :address, :email, :status)'
+);
+$stmt->execute([...]);
+$id = (int) $this->pdo->lastInsertId();</code></pre></div>
+                    </div>
+                    <div>
+                        <span class="tag after">AFTER</span>
+                        <div class="code-card"><span class="tab">create.php</span>
+<pre><code class="language-php">$user = User::find($id);        // ?User
+
+$user = User::create([
+    'name'    => $old['name'],
+    'age'     => (int) $old['age'],
+    'address' => $old['address'],
+    'email'   => $old['email'],
+    'status'  => $status,       // a Status enum
+]);
+
+header('Location: index.php?created='
+       . $user->id);</code></pre></div>
+                    </div>
+                </div>
+                <p><code>create()</code> inserts the row <em>and</em> returns the saved model with <code>id</code> already populated — <code>lastInsertId()</code> is read for you. The <code>Status</code> enum goes in as an object because <code>$casts</code> converts it to <code>'active'</code> on the way to the database.</p>
+            </div>
+
+            <div class="sub">
+                <h3>Update and delete</h3>
+                <div class="ba">
+                    <div>
+                        <span class="tag before">BEFORE</span>
+                        <div class="code-card"><span class="tab">UserRepository.php</span>
+<pre><code class="language-php">$stmt = $this->pdo->prepare(
+    'UPDATE users SET status = :status
+     WHERE id = :id'
+);
+$stmt->execute([
+    'status' => $status->value, 'id' => $id,
+]);
+
+$stmt = $this->pdo->prepare(
+    'DELETE FROM users WHERE id = :id'
+);
+$stmt->execute(['id' => $id]);</code></pre></div>
+                    </div>
+                    <div>
+                        <span class="tag after">AFTER</span>
+                        <div class="code-card"><span class="tab">delete.php</span>
+<pre><code class="language-php">$user = User::find($id);
+$user->status = Status::Active;
+$user->save();   // writes only changed columns
+
+User::destroy($id);     // delete by primary key</code></pre></div>
+                    </div>
+                </div>
+                <p><code>save()</code> is aware of which attributes you touched: change one field and the generated <code>UPDATE</code> sets one column. <code>destroy()</code> takes the primary key directly, so the row need not be fetched first.</p>
+                <div class="code-card"><span class="tab">solution/delete.php — the whole file</span>
+<pre><code class="language-php">&lt;?php
+
+declare(strict_types=1);
+
+require __DIR__ . '/bootstrap.php';
+
+use App\Model\User;
+
+// Deleting changes data, so only accept it over POST. A plain link (GET) would
+// let anything that follows links — a crawler, a prefetcher — empty the table.
+$id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $id) {
+    User::destroy($id);
+    header('Location: index.php?deleted=' . $id);
+    exit;
+}
+
+header('Location: index.php');
+exit;</code></pre></div>
+            </div>
+
+            <div class="sub">
+                <h3>Transactions and errors</h3>
+                <p><code>seedMany()</code> wrapped a loop in <code>beginTransaction</code> / <code>commit</code> / <code>rollBack</code>. Capsule does the same with a closure — return normally and it commits; throw and it rolls back:</p>
+                <div class="ba">
+                    <div>
+                        <span class="tag before">BEFORE</span>
+                        <div class="code-card"><span class="tab">UserRepository.php</span>
+<pre><code class="language-php">$this->pdo->beginTransaction();
+try {
+    foreach ($users as $user) {
+        $this->create($user);
+    }
+    $this->pdo->commit();
+} catch (PDOException $e) {
+    $this->pdo->rollBack();
+    throw $e;
+}</code></pre></div>
+                    </div>
+                    <div>
+                        <span class="tag after">AFTER</span>
+                        <div class="code-card"><span class="tab">Capsule::transaction()</span>
+<pre><code class="language-php">use Illuminate\Database\Capsule\Manager
+    as Capsule;
+
+Capsule::transaction(function () use ($rows) {
+    foreach ($rows as $row) {
+        User::create($row);
+    }
+});</code></pre></div>
+                    </div>
+                </div>
+                <p>The exception type changes too. Eloquent wraps the driver's failure, so a duplicate email no longer surfaces as a <code>PDOException</code>:</p>
+                <div class="code-card"><span class="tab">solution/create.php</span>
+<pre><code class="language-php">use Illuminate\Database\QueryException;
+
+try {
+    $user = User::create([...]);
+    header('Location: index.php?created=' . $user->id);
+    exit;
+} catch (QueryException $e) {
+    // 23000 = integrity constraint violation; here that means the
+    // UNIQUE key on users.email rejected a duplicate.
+    if ($e->getCode() === '23000') {
+        $errors['email'] = 'That email is already registered.';
+    } else {
+        throw $e;
+    }
+}</code></pre></div>
+                <div class="callout">Catching <code>PDOException</code> after the conversion is the classic silent bug: the code compiles, the duplicate-email path just stops working and the user gets a stack trace. <code>QueryException</code> keeps the same SQLSTATE — <code>'23000'</code> — so only the class name in the <code>catch</code> needs changing.</div>
+            </div>
+
+            <div class="sub">
+                <h3>The whole conversion, on one page</h3>
+                <table>
+                    <thead><tr><th>Repository method</th><th>Eloquent equivalent</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>$repo-&gt;all()</code></td><td><code>User::orderBy('id')-&gt;get()</code></td></tr>
+                        <tr><td><code>$repo-&gt;find($id)</code></td><td><code>User::find($id)</code> &nbsp;·&nbsp; <code>findOrFail($id)</code> to throw instead of <code>null</code></td></tr>
+                        <tr><td><code>$repo-&gt;create($user)</code></td><td><code>User::create([...])</code> &nbsp;·&nbsp; returns the model, not the id</td></tr>
+                        <tr><td><code>$repo-&gt;update($id, $status)</code></td><td><code>$user-&gt;status = …; $user-&gt;save()</code></td></tr>
+                        <tr><td><code>$repo-&gt;delete($id)</code></td><td><code>User::destroy($id)</code></td></tr>
+                        <tr><td><code>$repo-&gt;seedMany($users)</code></td><td><code>Capsule::transaction(fn () =&gt; …)</code></td></tr>
+                        <tr><td><code>hydrate($row)</code></td><td><code>$casts</code></td></tr>
+                        <tr><td>&mdash;</td><td><code>User::where('status', 'active')-&gt;count()</code> &mdash; the queries you never wrote a method for</td></tr>
                     </tbody>
                 </table>
             </div>
+        </section>
+
+        <!-- ===================== PART 5 — BLADE ===================== -->
+        <section class="part" id="blade">
+            <div class="part-head">
+                <div class="num">05</div>
+                <div class="pt"><h2>Views with Blade</h2><p>A layout, two views, and the end of <code>htmlspecialchars()</code></p></div>
+            </div>
 
             <div class="sub">
-                <h3>The domain it returns — <code>User</code> &amp; <code>Status</code></h3>
-                <p>The repository operates on two domain types, reused from the previous session: a <code>User</code> entity that carries a <code>Status</code> enum. <code>hydrate()</code> constructs these; the remainder of the application receives them.</p>
+                <h3>The problem with the pages as they stand</h3>
+                <p>Eloquent fixed the data layer, and the presentation layer is still last session's: query at the top of the file, markup below it, and PHP tags threaded through the HTML.</p>
+                <div class="code-card"><span class="tab">index.php — before</span>
+<pre><code class="language-php">&lt;?php foreach ($users as $user): ?&gt;
+    &lt;tr&gt;
+        &lt;td&gt;&lt;?= $user->id ?&gt;&lt;/td&gt;
+        &lt;td&gt;&lt;?= $user->getDisplayName() ?&gt;&lt;/td&gt;
+        &lt;td&gt;&lt;?= $user->email ?&gt;&lt;/td&gt;
+    &lt;/tr&gt;
+&lt;?php endforeach; ?&gt;</code></pre></div>
+                <p>Three problems, in ascending order of seriousness:</p>
+                <ul class="recap">
+                    <li><strong>The head, the Bootstrap tags and the container are copy-pasted</strong> into every page — change the CDN link and you edit it twice.</li>
+                    <li><strong>Logic and markup share a file</strong>, so neither can be read or changed on its own.</li>
+                    <li><strong>Escaping is opt-in.</strong> <code>&lt;?= $user->email ?&gt;</code> is an XSS hole the day a value contains <code>&lt;script&gt;</code> — and it is invisible, because forgetting it looks exactly like remembering it.</li>
+                </ul>
+            </div>
+
+            <div class="sub">
+                <h3>How BladeOne renders a page</h3>
+                <p>A Blade template is not interpreted at request time. It is <strong>compiled once</strong> into plain PHP, cached, and re-used until you edit the template — so a view costs the same as the hand-written PHP it replaced:</p>
                 <figure class="figure">
-                    <svg viewBox="0 0 480 224" role="img" aria-labelledby="domTitle domDesc" xmlns="http://www.w3.org/2000/svg">
-                        <title id="domTitle">UML class diagram of User and Status</title>
-                        <desc id="domDesc">User is a readonly entity with name, age, address, email, status and id, and a getDisplayName method; its status field is a Status enum with cases active, inactive and pending.</desc>
+                    <svg viewBox="0 0 700 132" role="img" aria-labelledby="compTitle compDesc" xmlns="http://www.w3.org/2000/svg">
+                        <title id="compTitle">How a Blade template becomes HTML</title>
+                        <desc id="compDesc">The page calls view run, BladeOne compiles the blade template into plain PHP in the cache folder, and the compiled file is executed to produce HTML.</desc>
                         <defs>
-                            <marker id="oa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-                                <path d="M0,0 L10,5 L0,10" fill="none" stroke="#8b88a3" stroke-width="1.5"/>
+                            <marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                                <path d="M0,0 L10,5 L0,10 z" fill="#5b4bd6"/>
                             </marker>
                         </defs>
 
-                        <!-- User -->
-                        <rect x="14" y="14" width="252" height="198" rx="10" fill="#ffffff" stroke="#5b4bd6" stroke-width="2"/>
-                        <path d="M14,52 v-28 a10,10 0 0 1 10,-10 h232 a10,10 0 0 1 10,10 v28 z" fill="#efecfd"/>
-                        <text x="140" y="32" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" fill="#8b88a3">&#171;entity &middot; readonly&#187;</text>
-                        <text x="140" y="48" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="16" font-weight="700" fill="#5b4bd6">User</text>
-                        <line x1="14" y1="52" x2="266" y2="52" stroke="#5b4bd6" stroke-width="1.2"/>
-                        <text x="30" y="72"  font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">name</tspan><tspan fill="#8b88a3"> : string</tspan></text>
-                        <text x="30" y="91"  font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">age</tspan><tspan fill="#8b88a3"> : int</tspan></text>
-                        <text x="30" y="110" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">address</tspan><tspan fill="#8b88a3"> : string</tspan></text>
-                        <text x="30" y="129" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">email</tspan><tspan fill="#8b88a3"> : string</tspan></text>
-                        <text x="30" y="148" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">status</tspan><tspan fill="#8b88a3"> : Status</tspan></text>
-                        <text x="30" y="167" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">id</tspan><tspan fill="#8b88a3"> : ?int</tspan></text>
-                        <line x1="14" y1="178" x2="266" y2="178" stroke="#5b4bd6" stroke-width="1.2"/>
-                        <text x="30" y="200" font-family="'JetBrains Mono', monospace" font-size="12"><tspan fill="#0ea98a">+ </tspan><tspan fill="#17162b" font-weight="600">getDisplayName</tspan><tspan fill="#8b88a3">() : string</tspan></text>
+                        <rect x="6" y="30" width="150" height="62" rx="12" fill="#efecfd" stroke="#5b4bd6" stroke-width="2"/>
+                        <text x="81" y="52" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.5" letter-spacing="1.2" fill="#5b4bd6">CONTROLLER</text>
+                        <text x="81" y="70" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="13" font-weight="700" fill="#17162b">index.php</text>
+                        <text x="81" y="84" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9" fill="#8b88a3">$view-&gt;run(…)</text>
 
-                        <!-- association User.status -> Status -->
-                        <line x1="266" y1="148" x2="316" y2="120" stroke="#8b88a3" stroke-width="1.5" marker-end="url(#oa)"/>
-                        <text x="289" y="124" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9" fill="#8b88a3">has&#8209;a</text>
+                        <line x1="158" y1="61" x2="184" y2="61" stroke="#5b4bd6" stroke-width="2" marker-end="url(#ah2)"/>
 
-                        <!-- Status -->
-                        <rect x="316" y="58" width="160" height="118" rx="10" fill="#ffffff" stroke="#5b4bd6" stroke-width="2"/>
-                        <path d="M316,96 v-28 a10,10 0 0 1 10,-10 h140 a10,10 0 0 1 10,10 v28 z" fill="#efecfd"/>
-                        <text x="391" y="76" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" fill="#8b88a3">&#171;enum : string&#187;</text>
-                        <text x="391" y="91" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="15" font-weight="700" fill="#5b4bd6">Status</text>
-                        <line x1="316" y1="96" x2="476" y2="96" stroke="#5b4bd6" stroke-width="1.2"/>
-                        <text x="330" y="118" font-family="'JetBrains Mono', monospace" font-size="11"><tspan fill="#17162b" font-weight="600">Active</tspan><tspan fill="#8b88a3"> = </tspan><tspan fill="#0ea98a">'active'</tspan></text>
-                        <text x="330" y="137" font-family="'JetBrains Mono', monospace" font-size="11"><tspan fill="#17162b" font-weight="600">Inactive</tspan><tspan fill="#8b88a3"> = </tspan><tspan fill="#0ea98a">'inactive'</tspan></text>
-                        <text x="330" y="156" font-family="'JetBrains Mono', monospace" font-size="11"><tspan fill="#17162b" font-weight="600">Pending</tspan><tspan fill="#8b88a3"> = </tspan><tspan fill="#0ea98a">'pending'</tspan></text>
+                        <rect x="186" y="30" width="150" height="62" rx="12" fill="#ffffff" stroke="#d9822b" stroke-width="2"/>
+                        <text x="261" y="52" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.5" letter-spacing="1.2" fill="#d9822b">TEMPLATE</text>
+                        <text x="261" y="70" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="13" font-weight="700" fill="#17162b">index.blade.php</text>
+                        <text x="261" y="84" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9" fill="#8b88a3">+ layouts/app</text>
+
+                        <line x1="338" y1="61" x2="364" y2="61" stroke="#5b4bd6" stroke-width="2" marker-end="url(#ah2)"/>
+                        <text x="351" y="26" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9" fill="#8b88a3">compile</text>
+
+                        <rect x="366" y="30" width="150" height="62" rx="12" fill="#ffffff" stroke="#777bb4" stroke-width="2"/>
+                        <text x="441" y="52" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.5" letter-spacing="1.2" fill="#777bb4">CACHE</text>
+                        <text x="441" y="70" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="13" font-weight="700" fill="#17162b">cache/*.php</text>
+                        <text x="441" y="84" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9" fill="#8b88a3">plain PHP, reused</text>
+
+                        <line x1="518" y1="61" x2="544" y2="61" stroke="#5b4bd6" stroke-width="2" marker-end="url(#ah2)"/>
+
+                        <rect x="546" y="30" width="148" height="62" rx="12" fill="#e6f7f2" stroke="#0ea98a" stroke-width="2"/>
+                        <text x="620" y="52" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.5" letter-spacing="1.2" fill="#0b8f74">RESPONSE</text>
+                        <text x="620" y="72" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="13" font-weight="700" fill="#17162b">HTML</text>
                     </svg>
-                    <figcaption>Every <code>User</code> field is <code>readonly</code>, set once at construction. Because <code>status</code> is typed as the <code>Status</code> enum, a user can only ever hold one of the three valid states — the database <code>ENUM</code> and the PHP enum remain synchronized.</figcaption>
+                    <figcaption><code>MODE_AUTO</code> recompiles only when the <code>.blade.php</code> file is newer than its cached copy. In development you never think about it; in production you ship the cache warm.</figcaption>
                 </figure>
             </div>
 
             <div class="sub">
-                <h3>Named vs positional parameters <span class="star">&#9733; recommended</span></h3>
-                <p>A prepared statement has placeholders for its values. PDO supports two styles:</p>
+                <h3>The layout — written once</h3>
+                <p>Everything both pages share moves into one file. <code>@yield</code> marks the holes a child view fills:</p>
+                <div class="code-card"><span class="tab">views/layouts/app.blade.php</span>
+<pre><code class="language-html">&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;title&gt;@yield('title', 'Bootstrap Site')&lt;/title&gt;
+    &lt;link rel="stylesheet" href="https://…/bootstrap.min.css"&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div class="container mt-4"&gt;
+    @yield('content')
+&lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre></div>
+                <p>A view then declares which layout it belongs to and fills each hole with a <code>@section</code>:</p>
+                <div class="code-card"><span class="tab">views/users/index.blade.php</span>
+<pre><code class="language-html">@extends('layouts.app')
+
+@section('title', 'User Management')
+
+@section('content')
+    &lt;h1&gt;User Management&lt;/h1&gt;
+    &lt;a class="btn btn-primary" href="create.php"&gt;Create User&lt;/a&gt;
+
+    @if($createdId)
+        &lt;div class="alert alert-success mt-3"&gt;
+            User was created with id #{{ $createdId }}.
+        &lt;/div&gt;
+    @endif
+
+    &lt;table class="table table-striped"&gt;
+        &lt;tbody&gt;
+        @foreach($users as $user)
+            &lt;tr&gt;
+                &lt;td&gt;{{ $user->id }}&lt;/td&gt;
+                &lt;td&gt;{{ $user->getDisplayName() }}&lt;/td&gt;
+                &lt;td&gt;{{ $user->age }}&lt;/td&gt;
+                &lt;td&gt;{{ $user->email }}&lt;/td&gt;
+                &lt;td&gt;{{ $user->status->value }}&lt;/td&gt;
+            &lt;/tr&gt;
+        @endforeach
+        &lt;/tbody&gt;
+    &lt;/table&gt;
+@endsection</code></pre></div>
+                <p class="note">Dots are folder separators: <code>'users.index'</code> is <code>views/users/index.blade.php</code>, and <code>@extends('layouts.app')</code> is <code>views/layouts/app.blade.php</code>. Note that <code>$user-&gt;status-&gt;value</code> still works — the enum cast from Part 3 survives all the way into the template.</p>
+            </div>
+
+            <div class="sub">
+                <h3>The directives you need today</h3>
+                <table>
+                    <thead><tr><th>Directive</th><th>Compiles to</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>{{ $x }}</code></td><td><code>&lt;?= htmlspecialchars($x) ?&gt;</code> — <strong>escaped output</strong></td></tr>
+                        <tr><td><code>{!! $x !!}</code></td><td><code>&lt;?= $x ?&gt;</code> — raw output, only for HTML you generated yourself</td></tr>
+                        <tr><td><code>@if / @elseif / @else / @endif</code></td><td>the matching <code>if</code> block</td></tr>
+                        <tr><td><code>@foreach / @endforeach</code></td><td><code>foreach</code> — <code>@forelse … @empty</code> handles the empty case</td></tr>
+                        <tr><td><code>@extends('layouts.app')</code></td><td>"render me inside this layout"</td></tr>
+                        <tr><td><code>@section / @endsection</code>, <code>@yield</code></td><td>define a block / print a block</td></tr>
+                        <tr><td><code>@include('users.form')</code></td><td>pull in a partial, sharing the current variables</td></tr>
+                        <tr><td><code>{{-- note --}}</code></td><td>nothing — a comment that never reaches the browser</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="sub">
+                <h3>Escaping stops being your job <span class="star">&#9733; the real win</span></h3>
+                <p>In the PDO version, <code>create.php</code> carried a hand-rolled helper and every single echo had to remember to call it. <code>{{ }}</code> escapes by default, so the helper is deleted along with the mistake it was there to prevent:</p>
                 <div class="ba">
-                    <div class="code-card"><span class="tab">positional</span>
-<pre><code class="language-php">$stmt = $pdo->prepare(
-    'SELECT * FROM users WHERE id = ? AND status = ?'
-);
-$stmt->execute([$id, $status]);</code></pre></div>
-                    <div class="code-card"><span class="tab">named</span>
-<pre><code class="language-php">$stmt = $pdo->prepare(
-    'SELECT * FROM users WHERE id = :id AND status = :status'
-);
-$stmt->execute(['id' => $id, 'status' => $status]);</code></pre></div>
+                    <div>
+                        <span class="tag before">BEFORE</span>
+                        <div class="code-card"><span class="tab">create.php</span>
+<pre><code class="language-php">function e(string $value): string
+{
+    return htmlspecialchars(
+        $value, ENT_QUOTES, 'UTF-8'
+    );
+}
+
+// …and then, correctly, every time:
+value="&lt;?= e($old['name']) ?&gt;"
+&lt;?= e($errors['name']) ?&gt;</code></pre></div>
+                    </div>
+                    <div>
+                        <span class="tag after">AFTER</span>
+                        <div class="code-card"><span class="tab">create.blade.php</span>
+<pre><code class="language-html">value="{{ $old['name'] }}"
+{{ $errors['name'] }}
+
+{{-- O'Brien &lt;b&gt; renders as text,
+     not as markup — automatically --}}</code></pre></div>
+                    </div>
                 </div>
-                <p>Named parameters read like the SQL they populate and do not break when a column is reordered — every query below uses this style.</p>
+                <div class="callout">The same fix lands somewhere you may not have noticed: <code>index.php</code> echoed <code>$_GET['created']</code> straight into the page. Through <code>{{ }}</code>, <code>?created=&lt;script&gt;…&lt;/script&gt;</code> is printed as text instead of executed.</div>
+                <p class="note"><strong>One trap.</strong> Escaping is HTML-aware, not JavaScript-aware. <code>onsubmit="return confirm('Delete {{ $user->name }}?')"</code> breaks the day a name contains an apostrophe: <code>{{ }}</code> writes <code>&amp;#039;</code>, the browser decodes it back to <code>'</code> before the JS parser runs, and the string terminates early. Confirm on <code>{{ $user->id }}</code> instead, or move the handler out of the attribute.</p>
             </div>
 
             <div class="sub">
-                <h3>Fetch modes</h3>
-                <p>Once a statement has run, three methods retrieve the results, depending on how much data is required:</p>
-                <table>
-                    <thead><tr><th>Method</th><th>Returns</th></tr></thead>
-                    <tbody>
-                        <tr><td><code>fetch()</code></td><td>one row (or <code>false</code>) — for a single record</td></tr>
-                        <tr><td><code>fetchAll()</code></td><td>every row, as an array — for a list</td></tr>
-                        <tr><td><code>fetchObject()</code></td><td>one row as a <code>stdClass</code> (or a class you name)</td></tr>
-                    </tbody>
-                </table>
-                <p>The default fetch mode was set once in <code>Database::connect()</code> — <code>PDO::FETCH_ASSOC</code> — so every <code>fetch()</code>/<code>fetchAll()</code> below returns plain associative arrays, ready to hydrate into a <code>User</code>.</p>
-                <div class="callout"><strong>When to <code>execute()</code>, when to <code>fetch()</code>:</strong> <code>execute()</code> <em>runs</em> the statement and returns <code>true</code>/<code>false</code> — <strong>every</strong> query calls it, read or write. <code>fetch()</code>/<code>fetchAll()</code> only <em>retrieve rows</em>, so they come <strong>after</strong> <code>execute()</code> and <strong>only for a <code>SELECT</code></strong>.</div>
-                <table>
-                    <thead><tr><th>Query</th><th>After <code>execute()</code>…</th></tr></thead>
-                    <tbody>
-                        <tr><td><code>SELECT</code> one row</td><td><code>fetch()</code> → the row, or <code>false</code></td></tr>
-                        <tr><td><code>SELECT</code> many rows</td><td><code>fetchAll()</code> → an array of rows</td></tr>
-                        <tr><td><code>INSERT</code></td><td>nothing to fetch — read <code>lastInsertId()</code> for the new id</td></tr>
-                        <tr><td><code>UPDATE</code> / <code>DELETE</code></td><td>nothing to fetch — check <code>rowCount()</code> for rows affected</td></tr>
-                    </tbody>
-                </table>
-            </div>
+                <h3>The page becomes a controller</h3>
+                <p>With the markup gone, what remains in <code>index.php</code> is data in, one render call out:</p>
+                <div class="code-card"><span class="tab">solution/index.php — the whole file</span>
+<pre><code class="language-php">&lt;?php
 
-            <div class="sub">
-                <h3>Even a plain <code>SELECT</code> uses <code>prepare()</code></h3>
-                <p>The absence of parameters does not mean <code>prepare()</code> should be skipped — maintaining a single path ensures there is only one way for anything to reach the database:</p>
-                <div class="code-card"><span class="tab">src/UserRepository.php</span>
-<pre><code class="language-php">    /** @return User[] */
-    public function all(): array
-    {
-        $stmt = $this->pdo->prepare('SELECT * FROM users ORDER BY id');
-        $stmt->execute();
-        $rows = $stmt->fetchAll();
+declare(strict_types=1);
 
-        return array_map([$this, 'hydrate'], $rows);
-    }</code></pre></div>
-                <div class="callout"><code>UserRepository</code> never calls <code>$pdo-&gt;query()</code> — every read and write, parameters or not, is a prepared statement.</div>
-            </div>
+require __DIR__ . '/bootstrap.php';
 
-            <div class="sub">
-                <h3>Read one — <code>find()</code></h3>
-                <div class="code-card"><span class="tab">src/UserRepository.php</span>
-<pre><code class="language-php">    public function find(int $id): ?User
-    {
-        $stmt = $this->pdo->prepare('SELECT * FROM users WHERE id = :id');
-        $stmt->execute(['id' => $id]);
-        $row = $stmt->fetch();
+use App\Model\User;
 
-        return $row ? $this->hydrate($row) : null;
-    }</code></pre></div>
-            </div>
+$users = User::orderBy('id')->get();
 
-            <div class="sub">
-                <h3>Create — <code>create()</code></h3>
-                <div class="code-card"><span class="tab">src/UserRepository.php</span>
-<pre><code class="language-php">    public function create(User $user): int
-    {
-        $stmt = $this->pdo->prepare(
-            'INSERT INTO users (name, age, address, email, status)
-             VALUES (:name, :age, :address, :email, :status)'
-        );
-        $stmt->execute([
-            'name'    => $user->name,
-            'age'     => $user->age,
-            'address' => $user->address,
-            'email'   => $user->email,
-            'status'  => $user->status->value,
-        ]);
+$createdId = $_GET['created'] ?? null;
+$deletedId = filter_input(INPUT_GET, 'deleted', FILTER_VALIDATE_INT);
 
-        return (int) $this->pdo->lastInsertId();
-    }</code></pre></div>
-                <p class="note"><code>lastInsertId()</code> reads back the auto-increment <code>id</code> MySQL just assigned, so the caller knows the new row's primary key.</p>
-            </div>
-
-            <div class="sub">
-                <h3>Update — <code>update()</code></h3>
-                <div class="code-card"><span class="tab">src/UserRepository.php</span>
-<pre><code class="language-php">    public function update(int $id, Status $status): bool
-    {
-        $stmt = $this->pdo->prepare('UPDATE users SET status = :status WHERE id = :id');
-
-        return $stmt->execute(['status' => $status->value, 'id' => $id]);
-    }</code></pre></div>
-            </div>
-
-            <div class="sub">
-                <h3>Delete — <code>delete()</code></h3>
-                <div class="code-card"><span class="tab">src/UserRepository.php</span>
-<pre><code class="language-php">    public function delete(int $id): bool
-    {
-        $stmt = $this->pdo->prepare('DELETE FROM users WHERE id = :id');
-
-        return $stmt->execute(['id' => $id]);
-    }</code></pre></div>
-                <div class="callout">Four methods, one shape: <code>prepare()</code> the SQL with named placeholders, <code>execute()</code> with the values. This constitutes the entire CRUD lesson.</div>
+// The page is now just data + one render call; the markup lives in
+// views/users/index.blade.php. $view was built in bootstrap.php.
+echo $view->run('users.index', [
+    'users'     => $users,
+    'createdId' => $createdId,
+    'deletedId' => $deletedId,
+]);</code></pre></div>
+                <p><code>run()</code> takes the template name and an array; each key becomes a variable inside the view. <code>create.php</code> ends the same way, after its validation block:</p>
+                <div class="code-card"><span class="tab">solution/create.php — the last lines</span>
+<pre><code class="language-php">// Blade's {{ }} escapes for us, so the old e() helper is gone.
+echo $view->run('users.create', [
+    'old'      => $old,
+    'errors'   => $errors,
+    'statuses' => Status::cases(),
+]);</code></pre></div>
+                <div class="callout">Note what is <em>not</em> in the view: no <code>Status::cases()</code>, no <code>$_POST</code>, no validation. A template should receive everything it needs and decide nothing — that discipline is what makes the view replaceable.</div>
             </div>
         </section>
 
-        <!-- ===================== PART 4 — TRANSACTIONS & ERRORS ===================== -->
-        <section class="part" id="transactions">
+        <!-- ===================== PART 6 — MVC ===================== -->
+        <section class="part" id="mvc">
             <div class="part-head">
-                <div class="num">04</div>
-                <div class="pt"><h2>Transactions &amp; Errors</h2><p>All-or-nothing writes, and failures that can be caught</p></div>
+                <div class="num">06</div>
+                <div class="pt"><h2>The Result: MVC</h2><p>You have been building the pattern all along</p></div>
             </div>
 
             <div class="sub">
-                <h3>All-or-nothing writes</h3>
-                <p>Inserting several rows one at a time leaves a window where some have landed and others have not — if row four fails, rows one through three are already committed. A <strong>transaction</strong> wraps the entire batch as one unit: <code>beginTransaction()</code> starts it, <code>commit()</code> makes every change permanent, and <code>rollBack()</code> undoes everything since the start if an exception is thrown.</p>
-                <div class="code-card"><span class="tab">src/UserRepository.php</span>
-<pre><code class="language-php">    /**
-     * Insert many users as one unit of work: either all rows land, or none do.
-     *
-     * @param User[] $users
-     */
-    public function seedMany(array $users): void
-    {
-        $this->pdo->beginTransaction();
-
-        try {
-            foreach ($users as $user) {
-                $this->create($user);
-            }
-            $this->pdo->commit();
-        } catch (PDOException $e) {
-            $this->pdo->rollBack();
-            throw $e;
-        }
-    }</code></pre></div>
-            </div>
-
-            <div class="sub">
-                <h3>Catching <code>PDOException</code></h3>
-                <p>Because <code>Database::connect()</code> set <code>PDO::ATTR_ERRMODE</code> to <code>PDO::ERRMODE_EXCEPTION</code>, every failure — a duplicate email hitting the <code>UNIQUE</code> constraint, a dropped connection, a syntax error — throws a <code>PDOException</code> instead of returning <code>false</code> and requiring a manual check for failure.</p>
-                <div class="code-card"><span class="tab">example.php</span>
-<pre><code class="language-php">try {
-    $repo->create($user);
-} catch (PDOException $e) {
-    // e.g. duplicate email -> the UNIQUE KEY on `email` rejected it
-    echo 'Could not save user: ' . $e->getMessage();
-}</code></pre></div>
-                <div class="callout">Exceptions ensure that a failure cannot be <em>overlooked</em> — an uncaught exception halts execution loudly instead of corrupting data silently.</div>
-            </div>
-
-            <div class="sub">
-                <h3>Recap — persistence, implemented safely</h3>
-                <ul class="recap">
-                    <li><strong>Why PDO</strong> — one API, prepared statements close the injection hole</li>
-                    <li><strong>Connecting</strong> — DSN, credentials in <code>config.php</code>, and the two options that matter</li>
-                    <li><strong>CRUD</strong> — <code>prepare()</code> + <code>execute()</code>, every time, parameters or not</li>
-                    <li><strong>Transactions</strong> — <code>beginTransaction</code> / <code>commit</code> / <code>rollBack</code> for all-or-nothing writes</li>
+                <h3>Three responsibilities, three files</h3>
+                <p>Put the two halves of this session together and the layout that emerges has a name. Every framework you meet from here — Laravel, Symfony, Rails, Django — is a variation on it:</p>
+                <div class="mvc">
+                    <div class="node c"><div class="role">controller</div><div class="name">create.php</div></div>
+                    <span class="arrow">&rarr;</span>
+                    <div class="node m"><div class="role">model</div><div class="name">App\Model\User</div></div>
+                    <span class="arrow">&rarr;</span>
+                    <div class="node v"><div class="role">view</div><div class="name">users.create</div></div>
+                </div>
+                <ul class="roles">
+                    <li class="c"><strong>Controller</strong> — reads the request, validates, decides. Redirects or picks a view. Contains no SQL and no HTML.</li>
+                    <li class="m"><strong>Model</strong> — owns the table and the rules about it. Knows nothing about HTTP.</li>
+                    <li class="v"><strong>View</strong> — turns data into markup. Contains no queries and no decisions.</li>
                 </ul>
-                <div class="callout"><strong>Next session:</strong> an ORM (Eloquent) generates these same prepared statements for you, built directly on the PDO foundation you just learned.</div>
+                <p>Laravel adds a router so URLs map to controller methods instead of <code>.php</code> filenames, and it names the folders <code>app/Models</code> and <code>resources/views</code>. The parts are the ones on your screen right now.</p>
+            </div>
+
+            <div class="sub">
+                <h3>The project after the conversion</h3>
+                <figure class="figure">
+                    <div class="filetree" role="img" aria-label="Project folder structure after the Eloquent and Blade conversion">
+                        <span class="ft"><span class="dir">eloquent-workshop/</span></span><span class="note"></span>
+                        <span class="ft"><span class="tw">├── </span><span class="doc">class_lecture.html</span></span><span class="note">the lecture (this page)</span>
+                        <span class="ft"><span class="tw">├── </span><span class="sql">schema.sql</span></span><span class="note">users table &mdash; unchanged</span>
+                        <span class="ft"><span class="tw">└── </span><span class="dir">solution/</span></span><span class="note">the finished code</span>
+                        <span class="ft"><span class="tw">    ├── </span><span class="doc">composer.json</span></span><span class="note">illuminate/database + eftec/bladeone</span>
+                        <span class="ft"><span class="tw">    ├── </span><span class="php">config.php</span></span><span class="note">DB credentials &mdash; unchanged</span>
+                        <span class="ft"><span class="tw">    ├── </span><span class="php">bootstrap.php</span></span><span class="note">Capsule + BladeOne wiring</span>
+                        <span class="ft"><span class="tw">    ├── </span><span class="php">index.php</span></span><span class="note">controller &mdash; list users</span>
+                        <span class="ft"><span class="tw">    ├── </span><span class="php">create.php</span></span><span class="note">controller &mdash; form + insert</span>
+                        <span class="ft"><span class="tw">    ├── </span><span class="php">delete.php</span></span><span class="note">controller &mdash; POST-only destroy</span>
+                        <span class="ft"><span class="tw">    ├── </span><span class="dir">src/</span></span><span class="note">the App\ namespace</span>
+                        <span class="ft"><span class="tw">    │   ├── </span><span class="php">Status.php</span></span><span class="note">enum &mdash; unchanged</span>
+                        <span class="ft"><span class="tw">    │   └── </span><span class="dir">Model/</span></span><span class="note"></span>
+                        <span class="ft"><span class="tw">    │       └── </span><span class="php">User.php</span></span><span class="note">the Eloquent model</span>
+                        <span class="ft"><span class="tw">    ├── </span><span class="dir">views/</span></span><span class="note">Blade templates</span>
+                        <span class="ft"><span class="tw">    │   ├── </span><span class="dir">layouts/</span></span><span class="note"></span>
+                        <span class="ft"><span class="tw">    │   │   └── </span><span class="doc">app.blade.php</span></span><span class="note">head, Bootstrap, container</span>
+                        <span class="ft"><span class="tw">    │   └── </span><span class="dir">users/</span></span><span class="note"></span>
+                        <span class="ft"><span class="tw">    │       ├── </span><span class="doc">index.blade.php</span></span><span class="note">the table + alerts</span>
+                        <span class="ft"><span class="tw">    │       └── </span><span class="doc">create.blade.php</span></span><span class="note">the form + field errors</span>
+                        <span class="ft"><span class="tw">    └── </span><span class="dir">cache/</span></span><span class="note">compiled templates &mdash; gitignored</span>
+                    </div>
+                    <figcaption>Gone from last session: <code>src/Database.php</code>, <code>src/User.php</code>, <code>src/UserRepository.php</code>. Three files of hand-written SQL and wiring, replaced by <span class="req">one model</span> and <span class="req">one bootstrap</span>.</figcaption>
+                </figure>
+            </div>
+
+            <div class="sub">
+                <h3>Recap — what this session actually changed</h3>
+                <ul class="recap">
+                    <li><strong>Eloquent</strong> — <code>extends Model</code> and the table is yours: <code>all()</code>, <code>find()</code>, <code>create()</code>, <code>save()</code>, <code>destroy()</code></li>
+                    <li><strong>Configuration over code</strong> — <code>$table</code>, <code>$fillable</code>, <code>$casts</code>, <code>$timestamps</code> replace <code>hydrate()</code> and six SQL strings</li>
+                    <li><strong>Still PDO underneath</strong> — prepared statements and bound parameters, generated rather than typed</li>
+                    <li><strong>Blade</strong> — one layout, <code>@extends</code>/<code>@section</code>, and <code>{{ }}</code> escaping by default</li>
+                    <li><strong>MVC</strong> — controllers decide, models query, views render; nothing does two of the three</li>
+                </ul>
+                <div class="callout"><strong>Next session:</strong> relationships (<code>hasMany</code>, <code>belongsTo</code>) and the N+1 query problem — the moment an ORM starts earning its keep, and the moment it can quietly cost you a hundred queries.</div>
             </div>
         </section>
-
-        <!-- ===================== PROJECT STRUCTURE ===================== -->
-        <div class="sub" style="margin-top:72px;">
-            <h3>Project structure</h3>
-            <p>This is the same Composer + PSR-4 layout as the previous session, now including a database schema and two new classes — <code>Database</code> and <code>UserRepository</code>:</p>
-            <figure class="figure">
-                <div class="filetree" role="img" aria-label="Project folder structure for the PDO with MySQL workshop">
-                    <span class="ft"><span class="dir">pdo-mysql-workshop/</span></span><span class="note"></span>
-                    <span class="ft"><span class="tw">├── </span><span class="doc">class_lecture.html</span></span><span class="note">the lecture (this page)</span>
-                    <span class="ft"><span class="tw">├── </span><span class="doc">LAB.md</span></span><span class="note">the hands-on lab</span>
-                    <span class="ft"><span class="tw">├── </span><span class="doc">OUTLINE.md</span></span><span class="note">presenter notes</span>
-                    <span class="ft"><span class="tw">├── </span><span class="doc">README.md</span></span><span class="note">overview + quick start</span>
-                    <span class="ft"><span class="tw">├── </span><span class="sql">schema.sql</span></span><span class="note">users table + seed rows</span>
-                    <span class="ft"><span class="tw">└── </span><span class="dir">solution/</span></span><span class="note">the finished code</span>
-                    <span class="ft"><span class="tw">    ├── </span><span class="doc">composer.json</span></span><span class="note">PSR-4 autoload + Faker</span>
-                    <span class="ft"><span class="tw">    ├── </span><span class="php">config.php</span></span><span class="note">DB credentials (env-overridable)</span>
-                    <span class="ft"><span class="tw">    ├── </span><span class="php">index.php</span></span><span class="note">seed &rarr; read &rarr; update &rarr; delete</span>
-                    <span class="ft"><span class="tw">    └── </span><span class="dir">src/</span></span><span class="note">the App\ namespace</span>
-                    <span class="ft"><span class="tw">        ├── </span><span class="php">Status.php</span></span><span class="note">enum: active / inactive / pending</span>
-                    <span class="ft"><span class="tw">        ├── </span><span class="php">User.php</span></span><span class="note">the entity &mdash; readonly, typed</span>
-                    <span class="ft"><span class="tw">        ├── </span><span class="php">Database.php</span></span><span class="note">PDO factory &mdash; connect + DSN</span>
-                    <span class="ft"><span class="tw">        └── </span><span class="php">UserRepository.php</span></span><span class="note">the repository &mdash; CRUD + transactions</span>
-                </div>
-                <figcaption>The <span class="req">lab</span> builds <code>solution/</code> from the top down: import <code>schema.sql</code>, write <code>Database.php</code>, then extend <code>UserRepository</code> one method at a time.</figcaption>
-            </figure>
-        </div>
 
         <!-- ===================== HANDOFF ===================== -->
         <section class="handoff" id="handoff">
             <div class="eyebrow">Exercise</div>
-            <h2>Persist users <span class="g">to a database</span></h2>
-            <p>Implement <code>Database::connect()</code>, build a <code>UserRepository</code>, and exercise it through seed, read, update, and delete operations — wrapped in a transaction and protected by prepared statements.</p>
-            <p style="margin-top:1em;">Ensure MySQL is running and <span class="pill soft">schema.sql</span> has been imported first. Then open <span class="pill">LAB.md</span> and follow the steps. A complete reference implementation is provided in <span class="pill soft">solution/</span>.</p>
+            <h2>Convert the app <span class="g">to Eloquent + Blade</span></h2>
+            <p>Starting from the PDO solution: install the two packages, write <code>bootstrap.php</code>, replace <code>User</code> and <code>UserRepository</code> with one model, then lift every page's markup into a Blade layout and view. The application must behave <em>identically</em> when you are done — same pages, same alerts, same validation.</p>
+            <p style="margin-top:1em;">Ensure MySQL is running and <span class="pill soft">schema.sql</span> has been imported, then run <span class="pill">composer install</span> and confirm <span class="pill soft">cache/</span> is writable. A complete reference implementation is provided in <span class="pill soft">solution/</span>.</p>
         </section>
 
     </main>
 </div>
 
 <footer class="pagefoot">
-    PDO with MySQL Workshop &middot; Reference handout. &nbsp;
-    <a href="https://www.php.net/manual/en/book.pdo.php">PDO manual</a> &middot;
-    <a href="https://dev.mysql.com/doc/">MySQL docs</a> &middot;
-    <a href="https://github.com/FakerPHP/Faker">Faker</a> &middot;
-    <a href="https://laravel.com/docs/eloquent">Eloquent (next session)</a>
+    Eloquent &amp; Blade Workshop &middot; Reference handout. &nbsp;
+    <a href="https://laravel.com/docs/eloquent">Eloquent docs</a> &middot;
+    <a href="https://github.com/EFTEC/BladeOne">BladeOne</a> &middot;
+    <a href="https://laravel.com/docs/blade">Blade syntax</a> &middot;
+    <a href="https://www.php.net/manual/en/book.pdo.php">PDO manual (last session)</a>
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
